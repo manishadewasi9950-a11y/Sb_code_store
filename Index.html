@@ -1,0 +1,4932 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SB Code Store</title>
+    <style>
+        :root
+        {
+            --bg-0: #040711;
+            --bg-1: #081022;
+            --bg-2: #101734;
+            --bg-3: #141d40;
+            --text: #eef4ff;
+            --muted: #9dafd6;
+            --muted-2: #8093bd;
+            --line: rgba(255, 255, 255, 0.08);
+            --line-strong: rgba(255, 255, 255, 0.14);
+            --glass: rgba(255, 255, 255, 0.07);
+            --glass-2: rgba(255, 255, 255, 0.1);
+            --glass-3: rgba(255, 255, 255, 0.14);
+            --blue: #3cc9ff;
+            --cyan: #69f7ff;
+            --purple: #8f5bff;
+            --pink: #d46cff;
+            --green: #58ffb5;
+            --yellow: #ffd86b;
+            --shadow: 0 20px 60px rgba(0, 0, 0, 0.38);
+            --shadow-soft: 0 10px 30px rgba(0, 0, 0, 0.28);
+            --radius-xl: 28px;
+            --radius-lg: 24px;
+            --radius-md: 18px;
+            --radius-sm: 14px;
+            --container: 1200px;
+            --transition: 0.35s ease;
+        }
+
+        *
+        {
+            box-sizing: border-box;
+        }
+
+        html
+        {
+            scroll-behavior: smooth;
+        }
+
+        body
+        {
+            margin: 0;
+            color: var(--text);
+            background:
+                radial-gradient(circle at 15% 15%, rgba(60, 201, 255, 0.12), transparent 22%),
+                radial-gradient(circle at 85% 20%, rgba(143, 91, 255, 0.15), transparent 24%),
+                radial-gradient(circle at 50% 85%, rgba(212, 108, 255, 0.1), transparent 26%),
+                linear-gradient(180deg, var(--bg-0), var(--bg-1) 30%, var(--bg-2) 100%);
+            font-family: Arial, Helvetica, sans-serif;
+            line-height: 1.5;
+            overflow-x: hidden;
+            min-height: 100vh;
+        }
+
+        body::before
+        {
+            content: "";
+            position: fixed;
+            inset: 0;
+            background:
+                radial-gradient(circle at center, transparent 0%, transparent 50%, rgba(0, 0, 0, 0.25) 100%);
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        a
+        {
+            color: inherit;
+            text-decoration: none;
+        }
+
+        button,
+        input,
+        select,
+        textarea
+        {
+            font: inherit;
+        }
+
+        button
+        {
+            cursor: pointer;
+            border: none;
+            background: none;
+            color: inherit;
+        }
+
+        img
+        {
+            max-width: 100%;
+            display: block;
+        }
+
+        .site-layer
+        {
+            position: relative;
+            z-index: 3;
+        }
+
+        .section-shell
+        {
+            width: min(var(--container), calc(100% - 2rem));
+            margin: 0 auto;
+        }
+
+        .page-grid
+        {
+            position: fixed;
+            inset: 0;
+            background-image:
+                linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+            background-size: 38px 38px;
+            mask-image: radial-gradient(circle at center, black 35%, transparent 85%);
+            pointer-events: none;
+            z-index: 0;
+            animation: gridDrift 18s linear infinite;
+        }
+
+        .page-grid::before
+        {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background:
+                linear-gradient(transparent 0%, rgba(60, 201, 255, 0.05) 50%, transparent 100%);
+            transform: translateY(-100%);
+            animation: scanline 8s linear infinite;
+        }
+
+        .page-noise
+        {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 0;
+            opacity: 0.14;
+            background-image:
+                radial-gradient(rgba(255, 255, 255, 0.24) 0.7px, transparent 0.8px);
+            background-size: 6px 6px;
+            mix-blend-mode: overlay;
+        }
+
+        #particleCanvas
+        {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .cursor-glow
+        {
+            position: fixed;
+            width: 260px;
+            height: 260px;
+            left: 0;
+            top: 0;
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 2;
+            background:
+                radial-gradient(circle, rgba(105, 247, 255, 0.16) 0%, rgba(143, 91, 255, 0.14) 34%, rgba(143, 91, 255, 0.04) 60%, transparent 72%);
+            transform: translate(-50%, -50%);
+            filter: blur(14px);
+            opacity: 0.8;
+            transition: opacity 0.3s ease;
+        }
+
+        .scroll-progress
+        {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 4px;
+            z-index: 60;
+            transform-origin: left center;
+            transform: scaleX(0);
+            background:
+                linear-gradient(90deg, var(--cyan), var(--blue), var(--purple), var(--pink));
+            box-shadow:
+                0 0 15px rgba(60, 201, 255, 0.8),
+                0 0 22px rgba(143, 91, 255, 0.5);
+        }
+
+        .navbar
+        {
+            position: fixed;
+            top: 16px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: min(var(--container), calc(100% - 1rem));
+            z-index: 50;
+        }
+
+        .nav-shell
+        {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 18px;
+            padding: 14px 18px;
+            background: rgba(9, 13, 28, 0.55);
+            border: 1px solid var(--line);
+            border-radius: 999px;
+            backdrop-filter: blur(16px);
+            box-shadow: var(--shadow-soft);
+        }
+
+        .brand
+        {
+            display: inline-flex;
+            align-items: center;
+            gap: 12px;
+            font-weight: 700;
+            letter-spacing: 0.03em;
+        }
+
+        .brand-badge
+        {
+            width: 38px;
+            height: 38px;
+            border-radius: 12px;
+            display: grid;
+            place-items: center;
+            background:
+                linear-gradient(135deg, rgba(60, 201, 255, 0.24), rgba(143, 91, 255, 0.34));
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            box-shadow:
+                inset 0 1px 0 rgba(255, 255, 255, 0.12),
+                0 0 18px rgba(60, 201, 255, 0.15);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .brand-badge::before
+        {
+            content: "";
+            position: absolute;
+            inset: -40%;
+            background:
+                conic-gradient(from 0deg, transparent, rgba(105, 247, 255, 0.35), transparent, rgba(212, 108, 255, 0.35), transparent);
+            animation: rotate360 8s linear infinite;
+        }
+
+        .brand-badge span
+        {
+            position: relative;
+            z-index: 1;
+            font-size: 14px;
+        }
+
+        .brand-text
+        {
+            white-space: nowrap;
+        }
+
+        .nav-links
+        {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .nav-links a
+        {
+            color: var(--muted);
+            padding: 10px 14px;
+            border-radius: 999px;
+            transition:
+                color var(--transition),
+                background var(--transition),
+                transform var(--transition);
+            position: relative;
+        }
+
+        .nav-links a:hover,
+        .nav-links a.active
+        {
+            color: var(--text);
+            background: rgba(255, 255, 255, 0.06);
+            transform: translateY(-1px);
+        }
+
+        .nav-toggle
+        {
+            display: none;
+            width: 46px;
+            height: 46px;
+            border-radius: 50%;
+            border: 1px solid var(--line);
+            background: rgba(255, 255, 255, 0.05);
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+
+        .nav-toggle span,
+        .nav-toggle::before,
+        .nav-toggle::after
+        {
+            content: "";
+            position: absolute;
+            width: 20px;
+            height: 2px;
+            background: var(--text);
+            border-radius: 999px;
+            transition: transform var(--transition), opacity var(--transition);
+        }
+
+        .nav-toggle::before
+        {
+            transform: translateY(-6px);
+        }
+
+        .nav-toggle::after
+        {
+            transform: translateY(6px);
+        }
+
+        .nav-toggle.open span
+        {
+            opacity: 0;
+        }
+
+        .nav-toggle.open::before
+        {
+            transform: rotate(45deg);
+        }
+
+        .nav-toggle.open::after
+        {
+            transform: rotate(-45deg);
+        }
+
+        .section
+        {
+            position: relative;
+            padding: 110px 0;
+        }
+
+        .section::before
+        {
+            content: "";
+            position: absolute;
+            left: 50%;
+            top: 0;
+            transform: translateX(-50%);
+            width: min(70vw, 900px);
+            height: 1px;
+            background:
+                linear-gradient(90deg, transparent, rgba(105, 247, 255, 0.12), rgba(143, 91, 255, 0.18), transparent);
+        }
+
+        .section-heading
+        {
+            text-align: center;
+            max-width: 800px;
+            margin: 0 auto 56px;
+        }
+
+        .section-heading .kicker
+        {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 14px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--line);
+            color: var(--cyan);
+            font-size: 13px;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+        }
+
+        .section-heading .kicker::before
+        {
+            content: "";
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--cyan), var(--blue));
+            box-shadow: 0 0 16px rgba(105, 247, 255, 0.8);
+        }
+
+        .section-heading h2
+        {
+            margin: 18px 0 12px;
+            font-size: clamp(2rem, 4vw, 3.2rem);
+            line-height: 1.05;
+            letter-spacing: -0.04em;
+        }
+
+        .section-heading p
+        {
+            margin: 0;
+            color: var(--muted);
+            font-size: 1.02rem;
+        }
+
+        .glass-card
+        {
+            background:
+                linear-gradient(180deg, rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.05));
+            border: 1px solid var(--line);
+            border-radius: var(--radius-lg);
+            backdrop-filter: blur(16px);
+            box-shadow: var(--shadow);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .glass-card::before
+        {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background:
+                linear-gradient(135deg, rgba(255, 255, 255, 0.08), transparent 22%, transparent 65%, rgba(105, 247, 255, 0.06));
+            pointer-events: none;
+        }
+
+        .glass-card::after
+        {
+            content: "";
+            position: absolute;
+            inset: 1px;
+            border-radius: inherit;
+            border: 1px solid rgba(255, 255, 255, 0.04);
+            pointer-events: none;
+        }
+
+        .reveal
+        {
+            opacity: 0;
+            transform: translateY(32px) scale(0.98);
+            transition:
+                opacity 0.85s ease,
+                transform 0.85s cubic-bezier(0.2, 0.8, 0.2, 1);
+            will-change: transform, opacity;
+        }
+
+        .reveal.in-view
+        {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+        }
+
+        .tilt-card
+        {
+            transform-style: preserve-3d;
+            transition:
+                transform 0.2s ease,
+                box-shadow 0.35s ease,
+                border-color 0.35s ease;
+        }
+
+        .tilt-card:hover
+        {
+            border-color: rgba(105, 247, 255, 0.22);
+            box-shadow:
+                0 24px 70px rgba(0, 0, 0, 0.45),
+                0 0 0 1px rgba(105, 247, 255, 0.08);
+        }
+
+        .btn
+        {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            min-height: 54px;
+            padding: 0 22px;
+            border-radius: 999px;
+            font-weight: 700;
+            letter-spacing: 0.01em;
+            border: 1px solid transparent;
+            position: relative;
+            overflow: hidden;
+            transition:
+                transform var(--transition),
+                box-shadow var(--transition),
+                border-color var(--transition),
+                background var(--transition);
+        }
+
+        .btn:hover
+        {
+            transform: translateY(-2px);
+        }
+
+        .btn:active
+        {
+            transform: translateY(0);
+        }
+
+        .btn-primary
+        {
+            background:
+                linear-gradient(135deg, rgba(60, 201, 255, 0.22), rgba(143, 91, 255, 0.34));
+            border-color: rgba(105, 247, 255, 0.22);
+            box-shadow:
+                0 12px 30px rgba(60, 201, 255, 0.18),
+                0 0 24px rgba(143, 91, 255, 0.16);
+        }
+
+        .btn-primary::before
+        {
+            content: "";
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: -60%;
+            width: 40%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.36), transparent);
+            transform: skewX(-25deg);
+            animation: buttonShine 5s ease infinite;
+        }
+
+        .btn-secondary
+        {
+            background: rgba(255, 255, 255, 0.04);
+            border-color: var(--line);
+            color: var(--text);
+        }
+
+        .btn-secondary:hover
+        {
+            background: rgba(255, 255, 255, 0.08);
+            border-color: var(--line-strong);
+        }
+
+        .btn-ghost
+        {
+            background: transparent;
+            border-color: rgba(255, 255, 255, 0.12);
+        }
+
+        .ripple
+        {
+            position: absolute;
+            border-radius: 50%;
+            transform: scale(0);
+            background: rgba(255, 255, 255, 0.28);
+            animation: ripple 0.65s ease-out;
+            pointer-events: none;
+        }
+
+        .hero
+        {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            padding: 120px 0 40px;
+            overflow: hidden;
+        }
+
+        .hero-bg
+        {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+        }
+
+        .hero-beam
+        {
+            position: absolute;
+            inset: auto;
+            width: 48vw;
+            height: 48vw;
+            border-radius: 50%;
+            filter: blur(32px);
+            opacity: 0.22;
+        }
+
+        .beam-a
+        {
+            left: -8vw;
+            top: 10vh;
+            background: radial-gradient(circle, rgba(60, 201, 255, 0.9), transparent 60%);
+            animation: floatOrbA 18s ease-in-out infinite;
+        }
+
+        .beam-b
+        {
+            right: -12vw;
+            top: 8vh;
+            background: radial-gradient(circle, rgba(143, 91, 255, 0.95), transparent 64%);
+            animation: floatOrbB 20s ease-in-out infinite;
+        }
+
+        .beam-c
+        {
+            left: 24vw;
+            bottom: -18vw;
+            background: radial-gradient(circle, rgba(212, 108, 255, 0.8), transparent 58%);
+            animation: floatOrbC 16s ease-in-out infinite;
+        }
+
+        .hero-shell
+        {
+            display: grid;
+            grid-template-columns: 1.05fr 0.95fr;
+            align-items: center;
+            gap: 36px;
+            position: relative;
+        }
+
+        .hero-copy
+        {
+            position: relative;
+            z-index: 2;
+        }
+
+        .hero-chip
+        {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 16px;
+            border-radius: 999px;
+            margin-bottom: 22px;
+            color: var(--cyan);
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--line);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+        }
+
+        .hero-chip::before
+        {
+            content: "";
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            background:
+                linear-gradient(135deg, var(--cyan), var(--purple));
+            box-shadow:
+                0 0 0 4px rgba(105, 247, 255, 0.08),
+                0 0 16px rgba(105, 247, 255, 0.55);
+            animation: pulseDot 2.4s ease infinite;
+        }
+
+        .hero h1
+        {
+            margin: 0 0 18px;
+            font-size: clamp(3rem, 7vw, 6.4rem);
+            line-height: 0.94;
+            letter-spacing: -0.06em;
+        }
+
+        .hero h1 .text-gradient
+        {
+            background:
+                linear-gradient(90deg, #ffffff 0%, #e7ecff 18%, var(--cyan) 45%, var(--blue) 58%, var(--purple) 80%, #ffffff 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            background-size: 200% auto;
+            animation: gradientText 7s linear infinite;
+        }
+
+        .hero p
+        {
+            max-width: 620px;
+            margin: 0 0 28px;
+            color: var(--muted);
+            font-size: 1.12rem;
+        }
+
+        .hero-actions
+        {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 14px;
+            margin-bottom: 32px;
+        }
+
+        .hero-stats
+        {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 14px;
+            max-width: 720px;
+        }
+
+        .stat-card
+        {
+            padding: 16px 16px 14px;
+            border-radius: var(--radius-md);
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--line);
+            backdrop-filter: blur(12px);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .stat-card::before
+        {
+            content: "";
+            position: absolute;
+            inset: auto -20% 0 auto;
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(105, 247, 255, 0.18), transparent 62%);
+            filter: blur(10px);
+        }
+
+        .stat-value
+        {
+            display: flex;
+            align-items: baseline;
+            gap: 4px;
+            font-size: 1.8rem;
+            font-weight: 800;
+            line-height: 1;
+            letter-spacing: -0.04em;
+            margin-bottom: 8px;
+        }
+
+        .stat-suffix
+        {
+            font-size: 0.92rem;
+            color: var(--cyan);
+        }
+
+        .stat-label
+        {
+            color: var(--muted);
+            font-size: 0.92rem;
+        }
+
+        .hero-preview
+        {
+            position: relative;
+            min-height: 520px;
+        }
+
+        .preview-window
+        {
+            height: 100%;
+            min-height: 520px;
+            padding: 18px;
+            border-radius: 30px;
+            background:
+                linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.05));
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow:
+                var(--shadow),
+                0 0 0 1px rgba(105, 247, 255, 0.05);
+            backdrop-filter: blur(18px);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .preview-window::before
+        {
+            content: "";
+            position: absolute;
+            inset: -25%;
+            background:
+                conic-gradient(from 120deg, transparent, rgba(60, 201, 255, 0.12), transparent, rgba(212, 108, 255, 0.12), transparent);
+            animation: softSpin 24s linear infinite;
+        }
+
+        .preview-window > *
+        {
+            position: relative;
+            z-index: 1;
+        }
+
+        .preview-top
+        {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            margin-bottom: 16px;
+        }
+
+        .preview-dots
+        {
+            display: flex;
+            gap: 8px;
+        }
+
+        .preview-dots span
+        {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.22);
+        }
+
+        .preview-dots span:nth-child(1)
+        {
+            background: rgba(255, 111, 111, 0.9);
+        }
+
+        .preview-dots span:nth-child(2)
+        {
+            background: rgba(255, 214, 107, 0.9);
+        }
+
+        .preview-dots span:nth-child(3)
+        {
+            background: rgba(88, 255, 181, 0.9);
+        }
+
+        .preview-tab
+        {
+            color: var(--muted);
+            font-size: 0.95rem;
+        }
+
+        .preview-body
+        {
+            display: grid;
+            grid-template-columns: 90px 1fr;
+            gap: 16px;
+            height: calc(100% - 44px);
+        }
+
+        .preview-side
+        {
+            padding: 12px;
+            border-radius: 20px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--line);
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            align-items: stretch;
+        }
+
+        .side-chip
+        {
+            height: 42px;
+            border-radius: 14px;
+            background:
+                linear-gradient(135deg, rgba(60, 201, 255, 0.14), rgba(143, 91, 255, 0.14));
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .side-chip::after
+        {
+            content: "";
+            position: absolute;
+            inset: 12px;
+            border-radius: 999px;
+            background:
+                linear-gradient(90deg, rgba(255, 255, 255, 0.18), transparent);
+        }
+
+        .preview-panels
+        {
+            display: grid;
+            grid-template-columns: 1.15fr 0.85fr;
+            grid-template-rows: 1fr 0.8fr;
+            gap: 16px;
+            position: relative;
+        }
+
+        .panel
+        {
+            border-radius: 24px;
+            padding: 18px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--line);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .panel::before
+        {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background:
+                linear-gradient(135deg, rgba(255, 255, 255, 0.07), transparent 40%, transparent 65%, rgba(105, 247, 255, 0.06));
+            pointer-events: none;
+        }
+
+        .panel-large
+        {
+            grid-row: span 2;
+        }
+
+        .panel-title
+        {
+            width: 54%;
+            height: 14px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.12);
+            margin-bottom: 18px;
+        }
+
+        .mini-bars
+        {
+            display: flex;
+            align-items: end;
+            gap: 12px;
+            height: 220px;
+        }
+
+        .mini-bars span
+        {
+            flex: 1;
+            border-radius: 999px 999px 14px 14px;
+            background:
+                linear-gradient(180deg, rgba(105, 247, 255, 0.9), rgba(60, 201, 255, 0.22));
+            box-shadow:
+                0 0 18px rgba(105, 247, 255, 0.16);
+            animation: barBounce 4.6s ease-in-out infinite;
+            transform-origin: bottom;
+        }
+
+        .mini-bars span:nth-child(1)
+        {
+            height: 35%;
+            animation-delay: 0s;
+        }
+
+        .mini-bars span:nth-child(2)
+        {
+            height: 62%;
+            animation-delay: 0.25s;
+        }
+
+        .mini-bars span:nth-child(3)
+        {
+            height: 48%;
+            animation-delay: 0.5s;
+        }
+
+        .mini-bars span:nth-child(4)
+        {
+            height: 78%;
+            animation-delay: 0.75s;
+        }
+
+        .mini-bars span:nth-child(5)
+        {
+            height: 56%;
+            animation-delay: 1s;
+        }
+
+        .mini-cards
+        {
+            display: grid;
+            gap: 12px;
+        }
+
+        .mini-card
+        {
+            height: 74px;
+            border-radius: 18px;
+            background:
+                linear-gradient(135deg, rgba(143, 91, 255, 0.14), rgba(60, 201, 255, 0.08));
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .mini-card::before
+        {
+            content: "";
+            position: absolute;
+            top: 16px;
+            left: 16px;
+            right: 30%;
+            height: 10px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.16);
+        }
+
+        .mini-card::after
+        {
+            content: "";
+            position: absolute;
+            left: 16px;
+            right: 48%;
+            bottom: 16px;
+            height: 10px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .panel-wide
+        {
+            grid-column: 2;
+        }
+
+        .tag-cloud
+        {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .tag-cloud span
+        {
+            padding: 10px 14px;
+            border-radius: 999px;
+            background:
+                linear-gradient(135deg, rgba(60, 201, 255, 0.16), rgba(143, 91, 255, 0.18));
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            color: #dfeaff;
+            font-size: 0.92rem;
+            animation: floatTag 4.5s ease-in-out infinite;
+        }
+
+        .tag-cloud span:nth-child(2)
+        {
+            animation-delay: 0.25s;
+        }
+
+        .tag-cloud span:nth-child(3)
+        {
+            animation-delay: 0.5s;
+        }
+
+        .tag-cloud span:nth-child(4)
+        {
+            animation-delay: 0.75s;
+        }
+
+        .floating-pill
+        {
+            position: absolute;
+            padding: 12px 16px;
+            border-radius: 999px;
+            background:
+                linear-gradient(135deg, rgba(60, 201, 255, 0.18), rgba(143, 91, 255, 0.22));
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            color: var(--text);
+            box-shadow:
+                0 10px 26px rgba(0, 0, 0, 0.26),
+                0 0 20px rgba(105, 247, 255, 0.1);
+            animation: pillFloat 6s ease-in-out infinite;
+        }
+
+        .pill-a
+        {
+            right: -16px;
+            top: 84px;
+        }
+
+        .pill-b
+        {
+            left: -16px;
+            bottom: 90px;
+            animation-delay: 1s;
+        }
+
+        .pill-c
+        {
+            right: 14%;
+            bottom: -12px;
+            animation-delay: 1.8s;
+        }
+
+        .scroll-indicator
+        {
+            position: absolute;
+            left: 50%;
+            bottom: 12px;
+            transform: translateX(-50%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            color: var(--muted);
+            font-size: 0.85rem;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+        }
+
+        .scroll-indicator .mouse
+        {
+            width: 28px;
+            height: 44px;
+            border-radius: 999px;
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            position: relative;
+            background: rgba(255, 255, 255, 0.04);
+        }
+
+        .scroll-indicator .mouse::before
+        {
+            content: "";
+            position: absolute;
+            width: 6px;
+            height: 10px;
+            border-radius: 999px;
+            background: linear-gradient(180deg, var(--cyan), transparent);
+            left: 50%;
+            top: 8px;
+            transform: translateX(-50%);
+            animation: scrollWheel 2s ease infinite;
+        }
+
+        .about-grid
+        {
+            display: grid;
+            grid-template-columns: 1.1fr 0.9fr;
+            gap: 24px;
+        }
+
+        .about-main
+        {
+            padding: 32px;
+        }
+
+        .about-main h3
+        {
+            margin: 0 0 14px;
+            font-size: clamp(1.8rem, 3vw, 2.5rem);
+            line-height: 1.08;
+            letter-spacing: -0.04em;
+        }
+
+        .about-main p
+        {
+            margin: 0;
+            color: var(--muted);
+            font-size: 1.08rem;
+            max-width: 760px;
+        }
+
+        .about-accent
+        {
+            margin-top: 26px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .accent-pill
+        {
+            padding: 10px 14px;
+            border-radius: 999px;
+            background:
+                linear-gradient(135deg, rgba(60, 201, 255, 0.12), rgba(143, 91, 255, 0.14));
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            color: #dce7ff;
+        }
+
+        .about-side
+        {
+            padding: 26px;
+            display: grid;
+            gap: 14px;
+        }
+
+        .about-mini
+        {
+            padding: 18px;
+            border-radius: 20px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--line);
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            min-height: 90px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .about-mini::before
+        {
+            content: "";
+            position: absolute;
+            right: -20px;
+            top: -20px;
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(105, 247, 255, 0.14), transparent 62%);
+        }
+
+        .about-mini-icon
+        {
+            width: 52px;
+            height: 52px;
+            border-radius: 16px;
+            display: grid;
+            place-items: center;
+            font-weight: 800;
+            background:
+                linear-gradient(135deg, rgba(60, 201, 255, 0.18), rgba(143, 91, 255, 0.24));
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 0 18px rgba(105, 247, 255, 0.08);
+        }
+
+        .about-mini strong
+        {
+            display: block;
+            margin-bottom: 4px;
+            font-size: 1rem;
+        }
+
+        .about-mini span
+        {
+            color: var(--muted);
+            font-size: 0.94rem;
+        }
+
+        .demo-grid
+        {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 18px;
+        }
+
+        .demo-card
+        {
+            padding: 20px;
+            border-radius: var(--radius-lg);
+            min-height: 360px;
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+        }
+
+        .demo-top
+        {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+        }
+
+        .demo-icon
+        {
+            width: 52px;
+            height: 52px;
+            border-radius: 16px;
+            display: grid;
+            place-items: center;
+            font-size: 1.2rem;
+            font-weight: 800;
+            background:
+                linear-gradient(135deg, rgba(60, 201, 255, 0.18), rgba(143, 91, 255, 0.28));
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow:
+                inset 0 1px 0 rgba(255, 255, 255, 0.08),
+                0 0 20px rgba(105, 247, 255, 0.1);
+        }
+
+        .demo-badge
+        {
+            padding: 8px 12px;
+            border-radius: 999px;
+            border: 1px solid var(--line);
+            color: var(--cyan);
+            background: rgba(255, 255, 255, 0.04);
+            font-size: 0.78rem;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+        }
+
+        .demo-card h3
+        {
+            margin: 0;
+            font-size: 1.26rem;
+            letter-spacing: -0.03em;
+        }
+
+        .demo-card p
+        {
+            margin: 0;
+            color: var(--muted);
+            font-size: 0.96rem;
+        }
+
+        .demo-visual
+        {
+            flex: 1;
+            min-height: 170px;
+            border-radius: 20px;
+            border: 1px solid var(--line);
+            background:
+                linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.03));
+            position: relative;
+            overflow: hidden;
+            padding: 16px;
+        }
+
+        .demo-visual::before
+        {
+            content: "";
+            position: absolute;
+            inset: -20%;
+            background:
+                linear-gradient(135deg, transparent, rgba(255, 255, 255, 0.05), transparent);
+            transform: translateX(-120%) rotate(15deg);
+            animation: cardSweep 6s ease-in-out infinite;
+        }
+
+        .demo-footer
+        {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-top: auto;
+        }
+
+        .demo-footer span
+        {
+            color: var(--muted);
+            font-size: 0.86rem;
+        }
+
+        .demo-link
+        {
+            color: var(--cyan);
+            font-weight: 700;
+            font-size: 0.9rem;
+        }
+
+        .study-mini
+        {
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            justify-content: center;
+        }
+
+        .study-mini-head
+        {
+            width: 58%;
+            height: 12px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.16);
+        }
+
+        .study-mini-line
+        {
+            height: 14px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.08);
+            overflow: hidden;
+            position: relative;
+        }
+
+        .study-mini-line span
+        {
+            position: absolute;
+            inset: 0 auto 0 0;
+            border-radius: inherit;
+            background:
+                linear-gradient(90deg, rgba(105, 247, 255, 0.95), rgba(60, 201, 255, 0.28));
+            animation: studyFill 3.6s ease-in-out infinite;
+        }
+
+        .study-mini-line:nth-child(2) span
+        {
+            width: 70%;
+        }
+
+        .study-mini-line:nth-child(3) span
+        {
+            width: 52%;
+            animation-delay: 0.3s;
+        }
+
+        .study-mini-line:nth-child(4) span
+        {
+            width: 82%;
+            animation-delay: 0.6s;
+        }
+
+        .study-mini-dots
+        {
+            display: flex;
+            gap: 8px;
+            margin-top: 6px;
+        }
+
+        .study-mini-dots i
+        {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background:
+                linear-gradient(135deg, rgba(105, 247, 255, 0.85), rgba(143, 91, 255, 0.85));
+            animation: pulseTrail 2.1s ease infinite;
+        }
+
+        .study-mini-dots i:nth-child(2)
+        {
+            animation-delay: 0.2s;
+        }
+
+        .study-mini-dots i:nth-child(3)
+        {
+            animation-delay: 0.4s;
+        }
+
+        .study-mini-dots i:nth-child(4)
+        {
+            animation-delay: 0.6s;
+        }
+
+        .cricket-mini
+        {
+            height: 100%;
+            position: relative;
+            border-radius: 18px;
+            overflow: hidden;
+            background:
+                radial-gradient(circle at center, rgba(88, 255, 181, 0.08), transparent 48%),
+                linear-gradient(180deg, rgba(7, 20, 15, 0.6), rgba(7, 20, 15, 0.3));
+            border: 1px solid rgba(88, 255, 181, 0.12);
+        }
+
+        .cricket-field-lines
+        {
+            position: absolute;
+            inset: 12px;
+            border-radius: 16px;
+            border: 1px dashed rgba(255, 255, 255, 0.12);
+        }
+
+        .cricket-zone
+        {
+            position: absolute;
+            left: 44%;
+            top: 14px;
+            bottom: 14px;
+            width: 12%;
+            border-radius: 12px;
+            background: rgba(255, 216, 107, 0.08);
+            border: 1px solid rgba(255, 216, 107, 0.18);
+        }
+
+        .cricket-ball-mini
+        {
+            position: absolute;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background:
+                radial-gradient(circle at 30% 30%, #ffffff, #ff8f8f 38%, #ff5353 72%);
+            box-shadow:
+                0 0 14px rgba(255, 83, 83, 0.5);
+            top: 50%;
+            left: -24px;
+            transform: translateY(-50%);
+            animation: cricketBallMove 2.7s linear infinite;
+        }
+
+        .cricket-bat-mini
+        {
+            position: absolute;
+            width: 14px;
+            height: 72px;
+            border-radius: 999px;
+            background:
+                linear-gradient(180deg, #ffd86b, #ffb64e);
+            right: 22%;
+            top: 50%;
+            transform-origin: bottom center;
+            transform: translateY(-50%) rotate(-20deg);
+            box-shadow: 0 0 16px rgba(255, 216, 107, 0.25);
+            animation: batSwing 2.7s ease-in-out infinite;
+        }
+
+        .cricket-score-pill
+        {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            padding: 8px 10px;
+            border-radius: 999px;
+            background: rgba(0, 0, 0, 0.25);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            font-size: 0.82rem;
+            color: #ebfff6;
+        }
+
+        .habit-mini
+        {
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            gap: 16px;
+        }
+
+        .habit-row
+        {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 8px;
+        }
+
+        .habit-cell
+        {
+            aspect-ratio: 1;
+            border-radius: 14px;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid var(--line);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .habit-cell.active::before
+        {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background:
+                linear-gradient(135deg, rgba(88, 255, 181, 0.3), rgba(60, 201, 255, 0.28));
+            animation: habitGlow 2.8s ease infinite;
+        }
+
+        .habit-cell.active::after
+        {
+            content: "✓";
+            position: absolute;
+            inset: 0;
+            display: grid;
+            place-items: center;
+            color: #ffffff;
+            font-weight: 800;
+        }
+
+        .habit-progress
+        {
+            height: 12px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.08);
+            overflow: hidden;
+            position: relative;
+        }
+
+        .habit-progress span
+        {
+            position: absolute;
+            inset: 0 auto 0 0;
+            width: 64%;
+            border-radius: inherit;
+            background:
+                linear-gradient(90deg, rgba(88, 255, 181, 0.9), rgba(60, 201, 255, 0.25));
+            animation: studyFill 4s ease-in-out infinite;
+        }
+
+        .caption-mini
+        {
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            gap: 14px;
+        }
+
+        .caption-screen
+        {
+            min-height: 98px;
+            border-radius: 18px;
+            border: 1px solid var(--line);
+            background: rgba(6, 10, 22, 0.54);
+            padding: 14px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .caption-text
+        {
+            width: 0;
+            white-space: nowrap;
+            overflow: hidden;
+            color: #e7efff;
+            animation: typing 5s steps(28) infinite;
+        }
+
+        .caption-caret
+        {
+            display: inline-block;
+            width: 2px;
+            height: 18px;
+            background: var(--cyan);
+            vertical-align: middle;
+            margin-left: 4px;
+            animation: blink 0.9s step-end infinite;
+        }
+
+        .caption-tags
+        {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .caption-tags span
+        {
+            padding: 8px 10px;
+            border-radius: 999px;
+            font-size: 0.84rem;
+            background:
+                linear-gradient(135deg, rgba(212, 108, 255, 0.18), rgba(60, 201, 255, 0.14));
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            animation: tagBob 3.6s ease-in-out infinite;
+        }
+
+        .caption-tags span:nth-child(2)
+        {
+            animation-delay: 0.2s;
+        }
+
+        .caption-tags span:nth-child(3)
+        {
+            animation-delay: 0.4s;
+        }
+
+        .caption-tags span:nth-child(4)
+        {
+            animation-delay: 0.6s;
+        }
+
+        .products-grid
+        {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 20px;
+        }
+
+        .product-card
+        {
+            padding: 24px;
+            border-radius: var(--radius-lg);
+            position: relative;
+            min-height: 280px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .product-card::before
+        {
+            content: "";
+            position: absolute;
+            left: 18px;
+            right: 18px;
+            top: 0;
+            height: 1px;
+            background:
+                linear-gradient(90deg, transparent, rgba(105, 247, 255, 0.3), rgba(143, 91, 255, 0.24), transparent);
+        }
+
+        .product-top
+        {
+            display: flex;
+            align-items: start;
+            justify-content: space-between;
+            gap: 16px;
+        }
+
+        .product-pill
+        {
+            padding: 8px 12px;
+            border-radius: 999px;
+            background:
+                linear-gradient(135deg, rgba(60, 201, 255, 0.16), rgba(143, 91, 255, 0.18));
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            color: #dcf5ff;
+            font-size: 0.8rem;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            white-space: nowrap;
+        }
+
+        .product-card h3
+        {
+            margin: 0;
+            font-size: 1.45rem;
+            letter-spacing: -0.03em;
+        }
+
+        .product-card p
+        {
+            margin: 0;
+            color: var(--muted);
+        }
+
+        .product-tags
+        {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .product-tags span
+        {
+            padding: 8px 10px;
+            border-radius: 999px;
+            color: var(--muted);
+            font-size: 0.84rem;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid var(--line);
+        }
+
+        .product-actions
+        {
+            display: flex;
+            gap: 12px;
+            margin-top: auto;
+            flex-wrap: wrap;
+        }
+
+        .product-actions .btn
+        {
+            min-width: 150px;
+        }
+
+        .features-grid
+        {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 18px;
+        }
+
+        .feature-card
+        {
+            padding: 24px 22px;
+            border-radius: var(--radius-lg);
+            min-height: 220px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .feature-icon
+        {
+            width: 58px;
+            height: 58px;
+            border-radius: 18px;
+            display: grid;
+            place-items: center;
+            font-size: 1.24rem;
+            font-weight: 800;
+            background:
+                linear-gradient(135deg, rgba(60, 201, 255, 0.18), rgba(143, 91, 255, 0.28));
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow:
+                0 0 20px rgba(105, 247, 255, 0.08);
+        }
+
+        .feature-card h3
+        {
+            margin: 0;
+            font-size: 1.2rem;
+        }
+
+        .feature-card p
+        {
+            margin: 0;
+            color: var(--muted);
+        }
+
+        .cta-box
+        {
+            padding: 42px;
+            border-radius: 34px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .cta-box::before
+        {
+            content: "";
+            position: absolute;
+            inset: -20%;
+            background:
+                radial-gradient(circle at 20% 30%, rgba(105, 247, 255, 0.2), transparent 26%),
+                radial-gradient(circle at 80% 20%, rgba(143, 91, 255, 0.18), transparent 26%),
+                radial-gradient(circle at 60% 85%, rgba(212, 108, 255, 0.18), transparent 26%);
+            animation: softSpin 24s linear infinite reverse;
+        }
+
+        .cta-box > *
+        {
+            position: relative;
+            z-index: 1;
+        }
+
+        .cta-box h2
+        {
+            margin: 0 0 12px;
+            font-size: clamp(2.1rem, 5vw, 4rem);
+            line-height: 1.04;
+            letter-spacing: -0.05em;
+        }
+
+        .cta-box p
+        {
+            max-width: 760px;
+            margin: 0 auto 24px;
+            color: var(--muted);
+            font-size: 1.02rem;
+        }
+
+        .footer
+        {
+            padding: 28px 0 42px;
+            position: relative;
+        }
+
+        .footer::before
+        {
+            content: "";
+            position: absolute;
+            left: 50%;
+            top: 0;
+            transform: translateX(-50%);
+            width: min(70vw, 900px);
+            height: 1px;
+            background:
+                linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.08), transparent);
+        }
+
+        .footer-shell
+        {
+            width: min(var(--container), calc(100% - 2rem));
+            margin: 0 auto;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            color: var(--muted);
+        }
+
+        .footer-brand
+        {
+            display: inline-flex;
+            align-items: center;
+            gap: 12px;
+            color: var(--text);
+            font-weight: 700;
+        }
+
+        .footer-link
+        {
+            color: var(--cyan);
+        }
+
+        .footer-copy
+        {
+            font-size: 0.95rem;
+        }
+
+        .modal
+        {
+            position: fixed;
+            inset: 0;
+            z-index: 80;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 18px;
+        }
+
+        .modal.open
+        {
+            display: flex;
+        }
+
+        .modal-backdrop
+        {
+            position: absolute;
+            inset: 0;
+            background: rgba(2, 5, 14, 0.74);
+            backdrop-filter: blur(8px);
+        }
+
+        .modal-card
+        {
+            position: relative;
+            width: min(920px, 100%);
+            max-height: min(88vh, 900px);
+            overflow: auto;
+            border-radius: 30px;
+            background:
+                linear-gradient(180deg, rgba(17, 24, 45, 0.95), rgba(10, 14, 28, 0.95));
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow:
+                0 30px 100px rgba(0, 0, 0, 0.55),
+                0 0 0 1px rgba(105, 247, 255, 0.08);
+        }
+
+        .modal-header
+        {
+            position: sticky;
+            top: 0;
+            z-index: 2;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+            padding: 18px 20px;
+            background: rgba(10, 14, 28, 0.84);
+            border-bottom: 1px solid var(--line);
+            backdrop-filter: blur(10px);
+        }
+
+        .modal-header h3
+        {
+            margin: 0;
+            font-size: 1.25rem;
+            letter-spacing: -0.02em;
+        }
+
+        .modal-close
+        {
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            display: grid;
+            place-items: center;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid var(--line);
+            font-size: 1.2rem;
+        }
+
+        .modal-body
+        {
+            padding: 20px;
+        }
+
+        .demo-app-shell
+        {
+            border-radius: 24px;
+            background:
+                linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.03));
+            border: 1px solid var(--line);
+            padding: 20px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .demo-app-shell::before
+        {
+            content: "";
+            position: absolute;
+            inset: -20%;
+            background:
+                linear-gradient(135deg, transparent, rgba(255, 255, 255, 0.04), transparent);
+            transform: translateX(-100%) rotate(16deg);
+            animation: cardSweep 7s ease-in-out infinite;
+        }
+
+        .demo-app-shell > *
+        {
+            position: relative;
+            z-index: 1;
+        }
+
+        .demo-note
+        {
+            color: var(--muted);
+            margin-bottom: 16px;
+        }
+
+        .planner-topbar
+        {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 18px;
+        }
+
+        .planner-status
+        {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .planner-badge
+        {
+            padding: 8px 12px;
+            border-radius: 999px;
+            background:
+                linear-gradient(135deg, rgba(60, 201, 255, 0.16), rgba(143, 91, 255, 0.18));
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            color: #dcf7ff;
+        }
+
+        .planner-input-row
+        {
+            display: grid;
+            grid-template-columns: 1fr auto;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+
+        .planner-input
+        {
+            min-height: 52px;
+            border-radius: 16px;
+            border: 1px solid var(--line);
+            background: rgba(255, 255, 255, 0.05);
+            color: var(--text);
+            padding: 0 16px;
+            outline: none;
+        }
+
+        .planner-input:focus
+        {
+            border-color: rgba(105, 247, 255, 0.35);
+            box-shadow: 0 0 0 4px rgba(105, 247, 255, 0.08);
+        }
+
+        .planner-progress
+        {
+            margin-bottom: 18px;
+        }
+
+        .planner-progress-header
+        {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 10px;
+            color: var(--muted);
+        }
+
+        .planner-track
+        {
+            height: 12px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.08);
+            overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, 0.04);
+        }
+
+        .planner-fill
+        {
+            height: 100%;
+            width: 0;
+            border-radius: inherit;
+            background:
+                linear-gradient(90deg, rgba(88, 255, 181, 0.92), rgba(60, 201, 255, 0.92));
+            box-shadow:
+                0 0 20px rgba(88, 255, 181, 0.18);
+            transition: width 0.35s ease;
+        }
+
+        .planner-list
+        {
+            display: grid;
+            gap: 10px;
+            margin: 0;
+            padding: 0;
+            list-style: none;
+        }
+
+        .planner-item
+        {
+            display: grid;
+            grid-template-columns: auto 1fr auto;
+            gap: 12px;
+            align-items: center;
+            padding: 14px 16px;
+            border-radius: 18px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--line);
+            transition: background var(--transition), border-color var(--transition), transform var(--transition);
+        }
+
+        .planner-item:hover
+        {
+            transform: translateY(-1px);
+            border-color: rgba(105, 247, 255, 0.18);
+        }
+
+        .planner-item.done
+        {
+            background: rgba(88, 255, 181, 0.08);
+            border-color: rgba(88, 255, 181, 0.18);
+        }
+
+        .planner-check
+        {
+            width: 22px;
+            height: 22px;
+            accent-color: #58ffb5;
+        }
+
+        .planner-text
+        {
+            color: #eef5ff;
+        }
+
+        .planner-item.done .planner-text
+        {
+            color: #b7d8cb;
+            text-decoration: line-through;
+        }
+
+        .planner-delete
+        {
+            width: 38px;
+            height: 38px;
+            border-radius: 12px;
+            display: grid;
+            place-items: center;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--line);
+        }
+
+        .game-shell
+        {
+            display: grid;
+            gap: 18px;
+        }
+
+        .game-scorebar
+        {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .score-chip
+        {
+            padding: 10px 14px;
+            border-radius: 999px;
+            background:
+                linear-gradient(135deg, rgba(60, 201, 255, 0.16), rgba(143, 91, 255, 0.18));
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .game-lane
+        {
+            position: relative;
+            height: 220px;
+            border-radius: 24px;
+            overflow: hidden;
+            background:
+                linear-gradient(180deg, rgba(10, 34, 20, 0.72), rgba(4, 16, 9, 0.92));
+            border: 1px solid rgba(88, 255, 181, 0.16);
+            box-shadow:
+                inset 0 0 30px rgba(0, 0, 0, 0.2);
+        }
+
+        .game-lane::before
+        {
+            content: "";
+            position: absolute;
+            inset: 14px;
+            border-radius: 18px;
+            border: 1px dashed rgba(255, 255, 255, 0.14);
+        }
+
+        .game-hit-zone
+        {
+            position: absolute;
+            top: 14px;
+            bottom: 14px;
+            left: 45%;
+            width: 10%;
+            border-radius: 16px;
+            background: rgba(255, 216, 107, 0.14);
+            border: 1px solid rgba(255, 216, 107, 0.3);
+            box-shadow:
+                inset 0 0 20px rgba(255, 216, 107, 0.08),
+                0 0 22px rgba(255, 216, 107, 0.08);
+        }
+
+        .game-ball
+        {
+            position: absolute;
+            width: 26px;
+            height: 26px;
+            border-radius: 50%;
+            background:
+                radial-gradient(circle at 30% 30%, #ffffff, #ffadad 38%, #ff5353 72%);
+            top: 50%;
+            left: 0;
+            transform: translate(-50%, -50%);
+            box-shadow:
+                0 0 18px rgba(255, 83, 83, 0.4);
+        }
+
+        .game-bat
+        {
+            position: absolute;
+            width: 18px;
+            height: 92px;
+            right: 18%;
+            top: 50%;
+            border-radius: 999px;
+            transform: translateY(-50%) rotate(-20deg);
+            transform-origin: bottom center;
+            background:
+                linear-gradient(180deg, #ffe287, #ffb84d);
+            box-shadow:
+                0 0 18px rgba(255, 216, 107, 0.18);
+        }
+
+        .game-bat.swing
+        {
+            animation: swingFlash 0.28s ease;
+        }
+
+        .game-message
+        {
+            color: var(--muted);
+            min-height: 24px;
+        }
+
+        .game-controls
+        {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .game-lane.flash-hit
+        {
+            animation: laneHit 0.35s ease;
+        }
+
+        .game-lane.flash-miss
+        {
+            animation: laneMiss 0.45s ease;
+        }
+
+        .habit-shell
+        {
+            display: grid;
+            gap: 18px;
+        }
+
+        .habit-top
+        {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .habit-stat
+        {
+            padding: 10px 14px;
+            border-radius: 999px;
+            background:
+                linear-gradient(135deg, rgba(88, 255, 181, 0.16), rgba(60, 201, 255, 0.14));
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .habit-days
+        {
+            display: grid;
+            grid-template-columns: repeat(7, minmax(0, 1fr));
+            gap: 12px;
+        }
+
+        .habit-day-btn
+        {
+            min-height: 112px;
+            border-radius: 22px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--line);
+            display: grid;
+            place-items: center;
+            position: relative;
+            overflow: hidden;
+            transition:
+                transform var(--transition),
+                border-color var(--transition),
+                background var(--transition);
+        }
+
+        .habit-day-btn:hover
+        {
+            transform: translateY(-2px);
+            border-color: rgba(105, 247, 255, 0.18);
+        }
+
+        .habit-day-btn.active
+        {
+            background:
+                linear-gradient(135deg, rgba(88, 255, 181, 0.2), rgba(60, 201, 255, 0.16));
+            border-color: rgba(88, 255, 181, 0.3);
+            box-shadow:
+                0 0 24px rgba(88, 255, 181, 0.1);
+        }
+
+        .habit-day-inner
+        {
+            text-align: center;
+        }
+
+        .habit-day-name
+        {
+            display: block;
+            font-weight: 700;
+            margin-bottom: 6px;
+        }
+
+        .habit-day-mark
+        {
+            color: var(--muted);
+            font-size: 0.92rem;
+        }
+
+        .habit-day-btn.active .habit-day-mark
+        {
+            color: #efffff;
+        }
+
+        .habit-line
+        {
+            height: 14px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.08);
+            overflow: hidden;
+        }
+
+        .habit-line-fill
+        {
+            height: 100%;
+            width: 0;
+            border-radius: inherit;
+            background:
+                linear-gradient(90deg, rgba(88, 255, 181, 0.92), rgba(60, 201, 255, 0.92));
+            transition: width 0.35s ease;
+        }
+
+        .caption-shell
+        {
+            display: grid;
+            gap: 18px;
+        }
+
+        .caption-controls
+        {
+            display: grid;
+            grid-template-columns: 1fr auto auto;
+            gap: 12px;
+        }
+
+        .caption-select,
+        .caption-output
+        {
+            width: 100%;
+            border-radius: 16px;
+            border: 1px solid var(--line);
+            background: rgba(255, 255, 255, 0.05);
+            color: var(--text);
+            outline: none;
+        }
+
+        .caption-select
+        {
+            min-height: 52px;
+            padding: 0 14px;
+        }
+
+        .caption-output
+        {
+            min-height: 170px;
+            padding: 16px;
+            resize: vertical;
+        }
+
+        .caption-select:focus,
+        .caption-output:focus
+        {
+            border-color: rgba(105, 247, 255, 0.35);
+            box-shadow: 0 0 0 4px rgba(105, 247, 255, 0.08);
+        }
+
+        .copy-state
+        {
+            color: var(--muted);
+            min-height: 24px;
+        }
+
+        .caption-chip-row
+        {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .caption-chip
+        {
+            padding: 8px 12px;
+            border-radius: 999px;
+            background:
+                linear-gradient(135deg, rgba(212, 108, 255, 0.18), rgba(60, 201, 255, 0.14));
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .hidden
+        {
+            display: none !important;
+        }
+
+        @media (max-width: 1100px)
+        {
+            .hero-shell
+            {
+                grid-template-columns: 1fr;
+            }
+
+            .hero-preview
+            {
+                min-height: auto;
+            }
+
+            .about-grid
+            {
+                grid-template-columns: 1fr;
+            }
+
+            .demo-grid
+            {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+
+            .features-grid
+            {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        @media (max-width: 860px)
+        {
+            .products-grid
+            {
+                grid-template-columns: 1fr;
+            }
+
+            .hero-stats
+            {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+
+            .preview-body
+            {
+                grid-template-columns: 1fr;
+            }
+
+            .preview-side
+            {
+                display: none;
+            }
+
+            .preview-panels
+            {
+                grid-template-columns: 1fr;
+                grid-template-rows: auto;
+            }
+
+            .panel-large
+            {
+                grid-row: auto;
+            }
+
+            .panel-wide
+            {
+                grid-column: auto;
+            }
+        }
+
+        @media (max-width: 720px)
+        {
+            .nav-toggle
+            {
+                display: inline-flex;
+            }
+
+            .nav-links
+            {
+                position: absolute;
+                top: calc(100% + 10px);
+                right: 0;
+                width: min(320px, 100%);
+                padding: 10px;
+                border-radius: 24px;
+                border: 1px solid var(--line);
+                background: rgba(10, 14, 28, 0.92);
+                backdrop-filter: blur(16px);
+                box-shadow: var(--shadow);
+                display: none;
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .nav-links.open
+            {
+                display: flex;
+            }
+
+            .nav-links a
+            {
+                padding: 12px 14px;
+                border-radius: 14px;
+            }
+
+            .hero
+            {
+                padding-top: 110px;
+            }
+
+            .hero-actions
+            {
+                width: 100%;
+            }
+
+            .hero-actions .btn
+            {
+                width: 100%;
+            }
+
+            .hero-stats
+            {
+                max-width: none;
+            }
+
+            .demo-grid
+            {
+                grid-template-columns: 1fr;
+            }
+
+            .features-grid
+            {
+                grid-template-columns: 1fr;
+            }
+
+            .planner-input-row
+            {
+                grid-template-columns: 1fr;
+            }
+
+            .caption-controls
+            {
+                grid-template-columns: 1fr;
+            }
+
+            .habit-days
+            {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+
+            .cta-box
+            {
+                padding: 30px 20px;
+            }
+
+            .product-actions .btn
+            {
+                width: 100%;
+            }
+        }
+
+        @media (max-width: 520px)
+        {
+            .section
+            {
+                padding: 88px 0;
+            }
+
+            .hero-stats
+            {
+                grid-template-columns: 1fr;
+            }
+
+            .demo-card
+            {
+                min-height: 330px;
+            }
+
+            .habit-days
+            {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+
+            .modal-body
+            {
+                padding: 16px;
+            }
+
+            .game-lane
+            {
+                height: 190px;
+            }
+        }
+
+        @keyframes gradientText
+        {
+            0%
+            {
+                background-position: 0% 50%;
+            }
+            100%
+            {
+                background-position: 200% 50%;
+            }
+        }
+
+        @keyframes buttonShine
+        {
+            0%
+            {
+                left: -60%;
+            }
+            20%
+            {
+                left: 120%;
+            }
+            100%
+            {
+                left: 120%;
+            }
+        }
+
+        @keyframes ripple
+        {
+            0%
+            {
+                transform: scale(0);
+                opacity: 0.45;
+            }
+            100%
+            {
+                transform: scale(3.5);
+                opacity: 0;
+            }
+        }
+
+        @keyframes pulseDot
+        {
+            0%,
+            100%
+            {
+                transform: scale(1);
+                box-shadow:
+                    0 0 0 4px rgba(105, 247, 255, 0.08),
+                    0 0 16px rgba(105, 247, 255, 0.55);
+            }
+            50%
+            {
+                transform: scale(1.18);
+                box-shadow:
+                    0 0 0 10px rgba(105, 247, 255, 0.04),
+                    0 0 22px rgba(105, 247, 255, 0.72);
+            }
+        }
+
+        @keyframes rotate360
+        {
+            from
+            {
+                transform: rotate(0deg);
+            }
+            to
+            {
+                transform: rotate(360deg);
+            }
+        }
+
+        @keyframes softSpin
+        {
+            from
+            {
+                transform: rotate(0deg);
+            }
+            to
+            {
+                transform: rotate(360deg);
+            }
+        }
+
+        @keyframes floatOrbA
+        {
+            0%,
+            100%
+            {
+                transform: translate(0, 0) scale(1);
+            }
+            33%
+            {
+                transform: translate(5vw, -3vh) scale(1.08);
+            }
+            66%
+            {
+                transform: translate(2vw, 6vh) scale(0.96);
+            }
+        }
+
+        @keyframes floatOrbB
+        {
+            0%,
+            100%
+            {
+                transform: translate(0, 0) scale(1);
+            }
+            40%
+            {
+                transform: translate(-6vw, 5vh) scale(1.05);
+            }
+            70%
+            {
+                transform: translate(-2vw, -3vh) scale(0.95);
+            }
+        }
+
+        @keyframes floatOrbC
+        {
+            0%,
+            100%
+            {
+                transform: translate(0, 0) scale(1);
+            }
+            50%
+            {
+                transform: translate(-3vw, -5vh) scale(1.1);
+            }
+        }
+
+        @keyframes barBounce
+        {
+            0%,
+            100%
+            {
+                transform: scaleY(0.86);
+                filter: brightness(1);
+            }
+            50%
+            {
+                transform: scaleY(1.08);
+                filter: brightness(1.15);
+            }
+        }
+
+        @keyframes floatTag
+        {
+            0%,
+            100%
+            {
+                transform: translateY(0px);
+            }
+            50%
+            {
+                transform: translateY(-6px);
+            }
+        }
+
+        @keyframes pillFloat
+        {
+            0%,
+            100%
+            {
+                transform: translateY(0px);
+            }
+            50%
+            {
+                transform: translateY(-10px);
+            }
+        }
+
+        @keyframes scrollWheel
+        {
+            0%
+            {
+                opacity: 0;
+                transform: translate(-50%, 0);
+            }
+            30%
+            {
+                opacity: 1;
+            }
+            100%
+            {
+                opacity: 0;
+                transform: translate(-50%, 16px);
+            }
+        }
+
+        @keyframes gridDrift
+        {
+            0%
+            {
+                transform: translate3d(0, 0, 0);
+            }
+            100%
+            {
+                transform: translate3d(19px, 19px, 0);
+            }
+        }
+
+        @keyframes scanline
+        {
+            0%
+            {
+                transform: translateY(-120%);
+            }
+            100%
+            {
+                transform: translateY(120%);
+            }
+        }
+
+        @keyframes cardSweep
+        {
+            0%
+            {
+                transform: translateX(-120%) rotate(15deg);
+            }
+            24%
+            {
+                transform: translateX(140%) rotate(15deg);
+            }
+            100%
+            {
+                transform: translateX(140%) rotate(15deg);
+            }
+        }
+
+        @keyframes studyFill
+        {
+            0%,
+            100%
+            {
+                filter: brightness(0.95);
+                opacity: 0.92;
+            }
+            50%
+            {
+                filter: brightness(1.15);
+                opacity: 1;
+            }
+        }
+
+        @keyframes pulseTrail
+        {
+            0%,
+            100%
+            {
+                transform: scale(0.9);
+                opacity: 0.75;
+            }
+            50%
+            {
+                transform: scale(1.15);
+                opacity: 1;
+            }
+        }
+
+        @keyframes cricketBallMove
+        {
+            0%
+            {
+                left: -24px;
+            }
+            100%
+            {
+                left: calc(100% + 24px);
+            }
+        }
+
+        @keyframes batSwing
+        {
+            0%,
+            62%,
+            100%
+            {
+                transform: translateY(-50%) rotate(-20deg);
+            }
+            74%
+            {
+                transform: translateY(-50%) rotate(24deg);
+            }
+        }
+
+        @keyframes habitGlow
+        {
+            0%,
+            100%
+            {
+                opacity: 0.72;
+            }
+            50%
+            {
+                opacity: 1;
+            }
+        }
+
+        @keyframes typing
+        {
+            0%
+            {
+                width: 0;
+            }
+            36%
+            {
+                width: 88%;
+            }
+            60%
+            {
+                width: 88%;
+            }
+            100%
+            {
+                width: 0;
+            }
+        }
+
+        @keyframes blink
+        {
+            50%
+            {
+                opacity: 0;
+            }
+        }
+
+        @keyframes tagBob
+        {
+            0%,
+            100%
+            {
+                transform: translateY(0);
+            }
+            50%
+            {
+                transform: translateY(-4px);
+            }
+        }
+
+        @keyframes swingFlash
+        {
+            0%
+            {
+                transform: translateY(-50%) rotate(-20deg);
+            }
+            50%
+            {
+                transform: translateY(-50%) rotate(26deg);
+            }
+            100%
+            {
+                transform: translateY(-50%) rotate(-20deg);
+            }
+        }
+
+        @keyframes laneHit
+        {
+            0%
+            {
+                box-shadow: inset 0 0 0 rgba(88, 255, 181, 0);
+            }
+            50%
+            {
+                box-shadow: inset 0 0 50px rgba(88, 255, 181, 0.22);
+            }
+            100%
+            {
+                box-shadow: inset 0 0 0 rgba(88, 255, 181, 0);
+            }
+        }
+
+        @keyframes laneMiss
+        {
+            0%
+            {
+                box-shadow: inset 0 0 0 rgba(255, 83, 83, 0);
+            }
+            50%
+            {
+                box-shadow: inset 0 0 50px rgba(255, 83, 83, 0.22);
+            }
+            100%
+            {
+                box-shadow: inset 0 0 0 rgba(255, 83, 83, 0);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="scroll-progress" id="scrollProgress"></div>
+    <canvas id="particleCanvas"></canvas>
+    <div class="page-grid"></div>
+    <div class="page-noise"></div>
+    <div class="cursor-glow" id="cursorGlow"></div>
+
+    <nav class="navbar site-layer">
+        <div class="nav-shell">
+            <a href="#hero" class="brand" aria-label="SB Code Store Home">
+                <div class="brand-badge">
+                    <span>SB</span>
+                </div>
+                <span class="brand-text">SB Code Store</span>
+            </a>
+
+            <div class="nav-links" id="navLinks">
+                <a href="#hero" class="active">Home</a>
+                <a href="#about">About</a>
+                <a href="#demo">Demos</a>
+                <a href="#products">Products</a>
+                <a href="#features">Features</a>
+                <a href="#cta">Download</a>
+            </div>
+
+            <button class="nav-toggle" id="navToggle" aria-label="Toggle Menu">
+                <span></span>
+            </button>
+        </div>
+    </nav>
+
+    <main class="site-layer">
+        <section class="hero section" id="hero">
+            <div class="hero-bg">
+                <div class="hero-beam beam-a"></div>
+                <div class="hero-beam beam-b"></div>
+                <div class="hero-beam beam-c"></div>
+            </div>
+
+            <div class="section-shell hero-shell">
+                <div class="hero-copy reveal">
+                    <div class="hero-chip">Modern HTML Apps, Mini Games and Tools</div>
+                    <h1><span class="text-gradient">SB Code Store</span></h1>
+                    <p>Free &amp; Premium Web Tools</p>
+                    <div class="hero-actions">
+                        <a href="#products" class="btn btn-primary ripple-btn">Explore Tools</a>
+                        <a href="#demo" class="btn btn-secondary ripple-btn">Watch Demos</a>
+                    </div>
+
+                    <div class="hero-stats" id="heroStats">
+                        <div class="stat-card glass-card">
+                            <div class="stat-value"><span class="counter" data-count="4">0</span><span class="stat-suffix">+</span></div>
+                            <div class="stat-label">Live demo apps</div>
+                        </div>
+                        <div class="stat-card glass-card">
+                            <div class="stat-value"><span class="counter" data-count="100">0</span><span class="stat-suffix">%</span></div>
+                            <div class="stat-label">Offline ready</div>
+                        </div>
+                        <div class="stat-card glass-card">
+                            <div class="stat-value"><span class="counter" data-count="1">0</span><span class="stat-suffix">-File</span></div>
+                            <div class="stat-label">Simple HTML delivery</div>
+                        </div>
+                        <div class="stat-card glass-card">
+                            <div class="stat-value"><span class="counter" data-count="24">0</span><span class="stat-suffix">/7</span></div>
+                            <div class="stat-label">Anytime access</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="hero-preview reveal">
+                    <div class="preview-window tilt-card">
+                        <div class="preview-top">
+                            <div class="preview-dots">
+                                <span></span>
+                                <span></span>
+                                <span></span>
+                            </div>
+                            <div class="preview-tab">SB Code Store Dashboard</div>
+                        </div>
+
+                        <div class="preview-body">
+                            <div class="preview-side">
+                                <div class="side-chip"></div>
+                                <div class="side-chip"></div>
+                                <div class="side-chip"></div>
+                                <div class="side-chip"></div>
+                                <div class="side-chip"></div>
+                            </div>
+
+                            <div class="preview-panels">
+                                <div class="panel panel-large">
+                                    <div class="panel-title"></div>
+                                    <div class="mini-bars">
+                                        <span></span>
+                                        <span></span>
+                                        <span></span>
+                                        <span></span>
+                                        <span></span>
+                                    </div>
+                                </div>
+
+                                <div class="panel">
+                                    <div class="panel-title"></div>
+                                    <div class="mini-cards">
+                                        <div class="mini-card"></div>
+                                        <div class="mini-card"></div>
+                                    </div>
+                                </div>
+
+                                <div class="panel panel-wide">
+                                    <div class="panel-title"></div>
+                                    <div class="tag-cloud">
+                                        <span>HTML Apps</span>
+                                        <span>Mini Games</span>
+                                        <span>Student Tools</span>
+                                        <span>Fast UI</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="floating-pill pill-a">Downloadables</div>
+                        <div class="floating-pill pill-b">Creative Tools</div>
+                        <div class="floating-pill pill-c">Web Apps</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="scroll-indicator">
+                <div class="mouse"></div>
+                <span>Scroll</span>
+            </div>
+        </section>
+
+        <section class="section" id="about">
+            <div class="section-shell">
+                <div class="section-heading reveal">
+                    <div class="kicker">About</div>
+                    <h2>Creative code built for students and creators</h2>
+                    <p>Simple, polished and useful HTML products with a modern interface and smooth offline experience.</p>
+                </div>
+
+                <div class="about-grid">
+                    <div class="about-main glass-card reveal">
+                        <h3>Build better study tools and fun browser apps</h3>
+                        <p>"I create useful web tools, HTML apps and mini games for students and creators."</p>
+                        <div class="about-accent">
+                            <div class="accent-pill">Offline Friendly</div>
+                            <div class="accent-pill">No Install Needed</div>
+                            <div class="accent-pill">Instant Download</div>
+                            <div class="accent-pill">Made for Mobile</div>
+                        </div>
+                    </div>
+
+                    <div class="about-side glass-card reveal">
+                        <div class="about-mini">
+                            <div class="about-mini-icon">01</div>
+                            <div>
+                                <strong>Useful by design</strong>
+                                <span>Focused on practical tools students can use quickly.</span>
+                            </div>
+                        </div>
+                        <div class="about-mini">
+                            <div class="about-mini-icon">02</div>
+                            <div>
+                                <strong>One file delivery</strong>
+                                <span>Easy to share, save and run with no setup.</span>
+                            </div>
+                        </div>
+                        <div class="about-mini">
+                            <div class="about-mini-icon">03</div>
+                            <div>
+                                <strong>Clean modern style</strong>
+                                <span>Dark tech visuals with smooth motion and glass effects.</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="section" id="demo">
+            <div class="section-shell">
+                <div class="section-heading reveal">
+                    <div class="kicker">Demo Animation</div>
+                    <h2>Animated previews of featured tools</h2>
+                    <p>Hover over each card to explore motion-rich concepts from the store.</p>
+                </div>
+
+                <div class="demo-grid">
+                    <article class="demo-card glass-card tilt-card reveal">
+                        <div class="demo-top">
+                            <div class="demo-icon">SP</div>
+                            <div class="demo-badge">Tool</div>
+                        </div>
+                        <div>
+                            <h3>Study Planner</h3>
+                            <p>Organize study tasks, revision sessions and progress in one clean planner.</p>
+                        </div>
+                        <div class="demo-visual">
+                            <div class="study-mini">
+                                <div class="study-mini-head"></div>
+                                <div class="study-mini-line"><span></span></div>
+                                <div class="study-mini-line"><span></span></div>
+                                <div class="study-mini-line"><span></span></div>
+                                <div class="study-mini-dots">
+                                    <i></i>
+                                    <i></i>
+                                    <i></i>
+                                    <i></i>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="demo-footer">
+                            <span>Task planning demo</span>
+                            <a href="#products" class="demo-link">See product</a>
+                        </div>
+                    </article>
+
+                    <article class="demo-card glass-card tilt-card reveal">
+                        <div class="demo-top">
+                            <div class="demo-icon">MC</div>
+                            <div class="demo-badge">Game</div>
+                        </div>
+                        <div>
+                            <h3>Mini Cricket Game</h3>
+                            <p>A lightweight reaction-based browser game with fast timing and fun motion.</p>
+                        </div>
+                        <div class="demo-visual">
+                            <div class="cricket-mini">
+                                <div class="cricket-field-lines"></div>
+                                <div class="cricket-zone"></div>
+                                <div class="cricket-score-pill">Score: 24</div>
+                                <div class="cricket-ball-mini"></div>
+                                <div class="cricket-bat-mini"></div>
+                            </div>
+                        </div>
+                        <div class="demo-footer">
+                            <span>Arcade timing demo</span>
+                            <a href="#products" class="demo-link">See product</a>
+                        </div>
+                    </article>
+
+                    <article class="demo-card glass-card tilt-card reveal">
+                        <div class="demo-top">
+                            <div class="demo-icon">HT</div>
+                            <div class="demo-badge">Tracker</div>
+                        </div>
+                        <div>
+                            <h3>Habit Tracker</h3>
+                            <p>Track daily wins, build streaks and keep momentum with a simple habit UI.</p>
+                        </div>
+                        <div class="demo-visual">
+                            <div class="habit-mini">
+                                <div class="habit-row">
+                                    <div class="habit-cell active"></div>
+                                    <div class="habit-cell active"></div>
+                                    <div class="habit-cell active"></div>
+                                    <div class="habit-cell"></div>
+                                    <div class="habit-cell active"></div>
+                                    <div class="habit-cell"></div>
+                                    <div class="habit-cell active"></div>
+                                </div>
+                                <div class="habit-progress"><span></span></div>
+                            </div>
+                        </div>
+                        <div class="demo-footer">
+                            <span>Weekly streak demo</span>
+                            <a href="#products" class="demo-link">See product</a>
+                        </div>
+                    </article>
+
+                    <article class="demo-card glass-card tilt-card reveal">
+                        <div class="demo-top">
+                            <div class="demo-icon">IG</div>
+                            <div class="demo-badge">Generator</div>
+                        </div>
+                        <div>
+                            <h3>Instagram Caption Generator</h3>
+                            <p>Create stylish post captions quickly with mood-based ideas and fast copy.</p>
+                        </div>
+                        <div class="demo-visual">
+                            <div class="caption-mini">
+                                <div class="caption-screen">
+                                    <div class="caption-text">Study mode on. One step closer every day.</div>
+                                    <span class="caption-caret"></span>
+                                </div>
+                                <div class="caption-tags">
+                                    <span>#study</span>
+                                    <span>#creator</span>
+                                    <span>#focus</span>
+                                    <span>#growth</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="demo-footer">
+                            <span>Content idea demo</span>
+                            <a href="#products" class="demo-link">See product</a>
+                        </div>
+                    </article>
+                </div>
+            </div>
+        </section>
+
+        <section class="section" id="products">
+            <div class="section-shell">
+                <div class="section-heading reveal">
+                    <div class="kicker">Products</div>
+                    <h2>Download or preview ready-made web apps</h2>
+                    <p>Every card includes a live demo and a downloadable standalone HTML version.</p>
+                </div>
+
+                <div class="products-grid">
+                    <article class="product-card glass-card tilt-card reveal">
+                        <div class="product-top">
+                            <div>
+                                <h3>Study Planner</h3>
+                                <p>Organize subjects, daily tasks and progress with a clean planner for students.</p>
+                            </div>
+                            <div class="product-pill">Popular</div>
+                        </div>
+                        <div class="product-tags">
+                            <span>Checklist</span>
+                            <span>Progress Bar</span>
+                            <span>Student Tool</span>
+                        </div>
+                        <div class="product-actions">
+                            <button class="btn btn-secondary ripple-btn" data-demo="study-planner">Demo Button</button>
+                            <button class="btn btn-primary ripple-btn" data-download="study-planner">Download Button</button>
+                        </div>
+                    </article>
+
+                    <article class="product-card glass-card tilt-card reveal">
+                        <div class="product-top">
+                            <div>
+                                <h3>Mini Cricket Game</h3>
+                                <p>A fun one-button cricket timing game with score tracking and simple mechanics.</p>
+                            </div>
+                            <div class="product-pill">Arcade</div>
+                        </div>
+                        <div class="product-tags">
+                            <span>Mini Game</span>
+                            <span>Reaction Play</span>
+                            <span>Offline</span>
+                        </div>
+                        <div class="product-actions">
+                            <button class="btn btn-secondary ripple-btn" data-demo="mini-cricket-game">Demo Button</button>
+                            <button class="btn btn-primary ripple-btn" data-download="mini-cricket-game">Download Button</button>
+                        </div>
+                    </article>
+
+                    <article class="product-card glass-card tilt-card reveal">
+                        <div class="product-top">
+                            <div>
+                                <h3>Habit Tracker</h3>
+                                <p>Keep daily habits visible with a friendly streak tracker and weekly progress view.</p>
+                            </div>
+                            <div class="product-pill">Routine</div>
+                        </div>
+                        <div class="product-tags">
+                            <span>Streaks</span>
+                            <span>Weekly View</span>
+                            <span>Motivation</span>
+                        </div>
+                        <div class="product-actions">
+                            <button class="btn btn-secondary ripple-btn" data-demo="habit-tracker">Demo Button</button>
+                            <button class="btn btn-primary ripple-btn" data-download="habit-tracker">Download Button</button>
+                        </div>
+                    </article>
+
+                    <article class="product-card glass-card tilt-card reveal">
+                        <div class="product-top">
+                            <div>
+                                <h3>Instagram Caption Generator</h3>
+                                <p>Generate stylish caption ideas for study posts, creator content and daily updates.</p>
+                            </div>
+                            <div class="product-pill">Creator</div>
+                        </div>
+                        <div class="product-tags">
+                            <span>Caption Ideas</span>
+                            <span>Copy Ready</span>
+                            <span>Content Tool</span>
+                        </div>
+                        <div class="product-actions">
+                            <button class="btn btn-secondary ripple-btn" data-demo="caption-generator">Demo Button</button>
+                            <button class="btn btn-primary ripple-btn" data-download="caption-generator">Download Button</button>
+                        </div>
+                    </article>
+                </div>
+            </div>
+        </section>
+
+        <section class="section" id="features">
+            <div class="section-shell">
+                <div class="section-heading reveal">
+                    <div class="kicker">Features</div>
+                    <h2>Built to feel smooth, fast and easy everywhere</h2>
+                    <p>Designed with dark modern visuals and practical interaction patterns.</p>
+                </div>
+
+                <div class="features-grid">
+                    <article class="feature-card glass-card tilt-card reveal">
+                        <div class="feature-icon">⚡</div>
+                        <h3>Fast</h3>
+                        <p>Quick loading interfaces and snappy interactions for a smooth user experience.</p>
+                    </article>
+
+                    <article class="feature-card glass-card tilt-card reveal">
+                        <div class="feature-icon">◻</div>
+                        <h3>Lightweight</h3>
+                        <p>No extra libraries, no setup and no unnecessary files for offline simplicity.</p>
+                    </article>
+
+                    <article class="feature-card glass-card tilt-card reveal">
+                        <div class="feature-icon">📱</div>
+                        <h3>Mobile Friendly</h3>
+                        <p>Responsive layouts adapt nicely across phones, tablets and desktop screens.</p>
+                    </article>
+
+                    <article class="feature-card glass-card tilt-card reveal">
+                        <div class="feature-icon">✓</div>
+                        <h3>Easy to Use</h3>
+                        <p>Simple controls and clean layouts keep every tool easy to learn and use quickly.</p>
+                    </article>
+                </div>
+            </div>
+        </section>
+
+        <section class="section" id="cta">
+            <div class="section-shell">
+                <div class="cta-box glass-card reveal">
+                    <h2>Get the Best Student Web Tools</h2>
+                    <p>Download a starter collection and explore polished HTML tools built for productivity, fun and everyday creative work.</p>
+                    <button class="btn btn-primary ripple-btn" id="bundleDownloadButton">Download Now</button>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="footer site-layer">
+        <div class="footer-shell">
+            <div class="footer-brand">
+                <div class="brand-badge"><span>SB</span></div>
+                <span>SB Code Store</span>
+            </div>
+            <a class="footer-link" href="https://instagram.com/sbcodestore" target="_blank" rel="noopener">Instagram</a>
+            <div class="footer-copy">Copyright © <span id="year"></span> SB Code Store</div>
+        </div>
+    </footer>
+
+    <div class="modal" id="demoModal" aria-hidden="true">
+        <div class="modal-backdrop" id="modalBackdrop"></div>
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3 id="modalTitle">Demo</h3>
+                <button class="modal-close" id="modalClose" aria-label="Close Demo">×</button>
+            </div>
+            <div class="modal-body" id="modalBody"></div>
+        </div>
+    </div>
+
+    <script>
+        const scrollProgress = document.getElementById("scrollProgress");
+        const cursorGlow = document.getElementById("cursorGlow");
+        const navToggle = document.getElementById("navToggle");
+        const navLinks = document.getElementById("navLinks");
+        const modal = document.getElementById("demoModal");
+        const modalTitle = document.getElementById("modalTitle");
+        const modalBody = document.getElementById("modalBody");
+        const modalClose = document.getElementById("modalClose");
+        const modalBackdrop = document.getElementById("modalBackdrop");
+        const bundleDownloadButton = document.getElementById("bundleDownloadButton");
+        const sectionNodes = Array.from(document.querySelectorAll("section[id]"));
+        const linkNodes = Array.from(document.querySelectorAll(".nav-links a"));
+        const counterNodes = Array.from(document.querySelectorAll(".counter"));
+        const tiltNodes = Array.from(document.querySelectorAll(".tilt-card"));
+        let activeCleanup = null;
+        let countersAnimated = false;
+
+        document.getElementById("year").textContent = new Date().getFullYear();
+
+        navToggle.addEventListener("click", function ()
+        {
+            navToggle.classList.toggle("open");
+            navLinks.classList.toggle("open");
+        });
+
+        linkNodes.forEach(function (link)
+        {
+            link.addEventListener("click", function ()
+            {
+                navToggle.classList.remove("open");
+                navLinks.classList.remove("open");
+            });
+        });
+
+        function updateScrollProgress()
+        {
+            const scrollTop = window.scrollY;
+            const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+            const ratio = docHeight > 0 ? scrollTop / docHeight : 0;
+            scrollProgress.style.transform = "scaleX(" + ratio + ")";
+        }
+
+        function updateActiveNav()
+        {
+            const offsetPoint = window.scrollY + window.innerHeight * 0.35;
+            let currentId = "hero";
+
+            sectionNodes.forEach(function (section)
+            {
+                if (offsetPoint >= section.offsetTop)
+                {
+                    currentId = section.id;
+                }
+            });
+
+            linkNodes.forEach(function (link)
+            {
+                const href = link.getAttribute("href");
+                link.classList.toggle("active", href === "#" + currentId);
+            });
+        }
+
+        function handleHeaderEffects()
+        {
+            updateScrollProgress();
+            updateActiveNav();
+            triggerCounterAnimation();
+        }
+
+        window.addEventListener("scroll", handleHeaderEffects, { passive: true });
+        updateScrollProgress();
+        updateActiveNav();
+
+        window.addEventListener("mousemove", function (event)
+        {
+            cursorGlow.style.left = event.clientX + "px";
+            cursorGlow.style.top = event.clientY + "px";
+        });
+
+        window.addEventListener("mouseleave", function ()
+        {
+            cursorGlow.style.opacity = "0";
+        });
+
+        window.addEventListener("mouseenter", function ()
+        {
+            cursorGlow.style.opacity = "0.8";
+        });
+
+        document.querySelectorAll(".ripple-btn").forEach(function (button)
+        {
+            button.addEventListener("click", function (event)
+            {
+                const rect = button.getBoundingClientRect();
+                const size = Math.max(rect.width, rect.height);
+                const ripple = document.createElement("span");
+                ripple.className = "ripple";
+                ripple.style.width = size + "px";
+                ripple.style.height = size + "px";
+                ripple.style.left = event.clientX - rect.left - size / 2 + "px";
+                ripple.style.top = event.clientY - rect.top - size / 2 + "px";
+                button.appendChild(ripple);
+
+                ripple.addEventListener("animationend", function ()
+                {
+                    ripple.remove();
+                });
+            });
+        });
+
+        tiltNodes.forEach(function (card)
+        {
+            let frameId = null;
+
+            card.addEventListener("mousemove", function (event)
+            {
+                if (window.innerWidth < 800)
+                {
+                    return;
+                }
+
+                const rect = card.getBoundingClientRect();
+                const x = event.clientX - rect.left;
+                const y = event.clientY - rect.top;
+                const px = x / rect.width;
+                const py = y / rect.height;
+                const rotateY = (px - 0.5) * 10;
+                const rotateX = (0.5 - py) * 10;
+
+                if (frameId)
+                {
+                    cancelAnimationFrame(frameId);
+                }
+
+                frameId = requestAnimationFrame(function ()
+                {
+                    card.style.transform = "perspective(1000px) rotateX(" + rotateX + "deg) rotateY(" + rotateY + "deg) translateY(-3px)";
+                });
+            });
+
+            card.addEventListener("mouseleave", function ()
+            {
+                card.style.transform = "perspective(1000px) rotateX(0deg) rotateY(0deg) translateY(0)";
+            });
+        });
+
+        const revealObserver = new IntersectionObserver(function (entries)
+        {
+            entries.forEach(function (entry)
+            {
+                if (entry.isIntersecting)
+                {
+                    entry.target.classList.add("in-view");
+                    revealObserver.unobserve(entry.target);
+                }
+            });
+        }, {
+            threshold: 0.16
+        });
+
+        document.querySelectorAll(".reveal").forEach(function (element)
+        {
+            revealObserver.observe(element);
+        });
+
+        function animateCounter(node)
+        {
+            const target = Number(node.dataset.count || "0");
+            const duration = 1300;
+            const startTime = performance.now();
+
+            function step(now)
+            {
+                const elapsed = now - startTime;
+                const progress = Math.min(elapsed / duration, 1);
+                const eased = 1 - Math.pow(1 - progress, 3);
+                const value = Math.round(target * eased);
+                node.textContent = String(value);
+
+                if (progress < 1)
+                {
+                    requestAnimationFrame(step);
+                }
+                else
+                {
+                    node.textContent = String(target);
+                }
+            }
+
+            requestAnimationFrame(step);
+        }
+
+        function triggerCounterAnimation()
+        {
+            if (countersAnimated)
+            {
+                return;
+            }
+
+            const heroStats = document.getElementById("heroStats");
+            const rect = heroStats.getBoundingClientRect();
+
+            if (rect.top < window.innerHeight * 0.92)
+            {
+                countersAnimated = true;
+                counterNodes.forEach(animateCounter);
+            }
+        }
+
+        triggerCounterAnimation();
+
+        const canvas = document.getElementById("particleCanvas");
+        const ctx = canvas.getContext("2d");
+        let particles = [];
+        let particleCount = 0;
+        let animationFrame = null;
+
+        function resizeCanvas()
+        {
+            canvas.width = window.innerWidth * Math.min(window.devicePixelRatio || 1, 2);
+            canvas.height = window.innerHeight * Math.min(window.devicePixelRatio || 1, 2);
+            canvas.style.width = window.innerWidth + "px";
+            canvas.style.height = window.innerHeight + "px";
+            ctx.setTransform(1, 0, 0, 1, 0, 0);
+            ctx.scale(Math.min(window.devicePixelRatio || 1, 2), Math.min(window.devicePixelRatio || 1, 2));
+            particleCount = window.innerWidth < 768 ? 36 : 72;
+            createParticles();
+        }
+
+        function createParticles()
+        {
+            particles = [];
+            for (let i = 0; i < particleCount; i += 1)
+            {
+                particles.push({
+                    x: Math.random() * window.innerWidth,
+                    y: Math.random() * window.innerHeight,
+                    vx: (Math.random() - 0.5) * 0.45,
+                    vy: (Math.random() - 0.5) * 0.45,
+                    r: Math.random() * 2.2 + 1,
+                    hue: Math.random() > 0.5 ? "cyan" : "purple"
+                });
+            }
+        }
+
+        function drawParticles()
+        {
+            ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+
+            for (let i = 0; i < particles.length; i += 1)
+            {
+                const p = particles[i];
+                p.x += p.vx;
+                p.y += p.vy;
+
+                if (p.x < -20) p.x = window.innerWidth + 20;
+                if (p.x > window.innerWidth + 20) p.x = -20;
+                if (p.y < -20) p.y = window.innerHeight + 20;
+                if (p.y > window.innerHeight + 20) p.y = -20;
+
+                const gradient = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r * 8);
+                if (p.hue === "cyan")
+                {
+                    gradient.addColorStop(0, "rgba(105,247,255,0.9)");
+                    gradient.addColorStop(1, "rgba(105,247,255,0)");
+                }
+                else
+                {
+                    gradient.addColorStop(0, "rgba(143,91,255,0.85)");
+                    gradient.addColorStop(1, "rgba(143,91,255,0)");
+                }
+
+                ctx.fillStyle = gradient;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.r * 4, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = p.hue === "cyan" ? "rgba(105,247,255,0.9)" : "rgba(143,91,255,0.85)";
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            for (let i = 0; i < particles.length; i += 1)
+            {
+                for (let j = i + 1; j < particles.length; j += 1)
+                {
+                    const a = particles[i];
+                    const b = particles[j];
+                    const dx = a.x - b.x;
+                    const dy = a.y - b.y;
+                    const distance = Math.sqrt(dx * dx + dy * dy);
+
+                    if (distance < 120)
+                    {
+                        const alpha = (1 - distance / 120) * 0.16;
+                        const gradientLine = ctx.createLinearGradient(a.x, a.y, b.x, b.y);
+                        gradientLine.addColorStop(0, "rgba(105,247,255," + alpha + ")");
+                        gradientLine.addColorStop(1, "rgba(143,91,255," + alpha + ")");
+                        ctx.strokeStyle = gradientLine;
+                        ctx.lineWidth = 1;
+                        ctx.beginPath();
+                        ctx.moveTo(a.x, a.y);
+                        ctx.lineTo(b.x, b.y);
+                        ctx.stroke();
+                    }
+                }
+            }
+
+            animationFrame = requestAnimationFrame(drawParticles);
+        }
+
+        resizeCanvas();
+        drawParticles();
+
+        window.addEventListener("resize", function ()
+        {
+            resizeCanvas();
+            updateScrollProgress();
+            updateActiveNav();
+        });
+
+        function cleanupActiveDemo()
+        {
+            if (typeof activeCleanup === "function")
+            {
+                activeCleanup();
+                activeCleanup = null;
+            }
+        }
+
+        function openModal(title)
+        {
+            modalTitle.textContent = title;
+            modal.classList.add("open");
+            modal.setAttribute("aria-hidden", "false");
+            document.body.style.overflow = "hidden";
+        }
+
+        function closeModal()
+        {
+            cleanupActiveDemo();
+            modal.classList.remove("open");
+            modal.setAttribute("aria-hidden", "true");
+            modalBody.innerHTML = "";
+            document.body.style.overflow = "";
+        }
+
+        modalClose.addEventListener("click", closeModal);
+        modalBackdrop.addEventListener("click", closeModal);
+
+        document.addEventListener("keydown", function (event)
+        {
+            if (event.key === "Escape" && modal.classList.contains("open"))
+            {
+                closeModal();
+            }
+        });
+
+        const demoMap = {
+            "study-planner": {
+                title: "Study Planner Demo",
+                render: renderStudyPlannerDemo
+            },
+            "mini-cricket-game": {
+                title: "Mini Cricket Game Demo",
+                render: renderMiniCricketDemo
+            },
+            "habit-tracker": {
+                title: "Habit Tracker Demo",
+                render: renderHabitTrackerDemo
+            },
+            "caption-generator": {
+                title: "Instagram Caption Generator Demo",
+                render: renderCaptionGeneratorDemo
+            }
+        };
+
+        document.querySelectorAll("[data-demo]").forEach(function (button)
+        {
+            button.addEventListener("click", function ()
+            {
+                const key = button.getAttribute("data-demo");
+                const item = demoMap[key];
+
+                if (!item)
+                {
+                    return;
+                }
+
+                cleanupActiveDemo();
+                modalBody.innerHTML = "";
+                openModal(item.title);
+                activeCleanup = item.render(modalBody) || null;
+            });
+        });
+
+        document.querySelectorAll("[data-download]").forEach(function (button)
+        {
+            button.addEventListener("click", function ()
+            {
+                const key = button.getAttribute("data-download");
+                downloadProduct(key);
+            });
+        });
+
+        bundleDownloadButton.addEventListener("click", function ()
+        {
+            downloadFile("sb_code_store_collection.html", getBundleHTML());
+        });
+
+        function renderStudyPlannerDemo(container)
+        {
+            container.innerHTML = `
+                <div class="demo-app-shell planner-shell">
+                    <div class="demo-note">Plan your tasks, tick them off and track your progress.</div>
+                    <div class="planner-topbar">
+                        <div class="planner-status">
+                            <div class="planner-badge">Study Mode</div>
+                            <div class="planner-badge" id="plannerCountBadge">0 tasks</div>
+                        </div>
+                        <div class="planner-badge" id="plannerDoneBadge">0 completed</div>
+                    </div>
+
+                    <div class="planner-input-row">
+                        <input type="text" class="planner-input" id="plannerInput" placeholder="Add a study task">
+                        <button class="btn btn-primary ripple-btn" id="plannerAddBtn">Add Task</button>
+                    </div>
+
+                    <div class="planner-progress">
+                        <div class="planner-progress-header">
+                            <span>Progress</span>
+                            <strong id="plannerPercent">0%</strong>
+                        </div>
+                        <div class="planner-track">
+                            <div class="planner-fill" id="plannerFill"></div>
+                        </div>
+                    </div>
+
+                    <ul class="planner-list" id="plannerList"></ul>
+                </div>
+            `;
+
+            const input = container.querySelector("#plannerInput");
+            const addBtn = container.querySelector("#plannerAddBtn");
+            const list = container.querySelector("#plannerList");
+            const fill = container.querySelector("#plannerFill");
+            const percent = container.querySelector("#plannerPercent");
+            const countBadge = container.querySelector("#plannerCountBadge");
+            const doneBadge = container.querySelector("#plannerDoneBadge");
+
+            let tasks = [
+                { text: "Math revision chapter 5", done: true },
+                { text: "Write science notes summary", done: false },
+                { text: "Practice English essay outline", done: false },
+                { text: "Review history flashcards", done: true }
+            ];
+
+            function updatePlanner()
+            {
+                list.innerHTML = "";
+
+                tasks.forEach(function (task, index)
+                {
+                    const item = document.createElement("li");
+                    item.className = "planner-item" + (task.done ? " done" : "");
+
+                    const checkbox = document.createElement("input");
+                    checkbox.type = "checkbox";
+                    checkbox.className = "planner-check";
+                    checkbox.checked = task.done;
+
+                    const text = document.createElement("div");
+                    text.className = "planner-text";
+                    text.textContent = task.text;
+
+                    const remove = document.createElement("button");
+                    remove.className = "planner-delete";
+                    remove.textContent = "✕";
+
+                    checkbox.addEventListener("change", function ()
+                    {
+                        tasks[index].done = checkbox.checked;
+                        updatePlanner();
+                    });
+
+                    remove.addEventListener("click", function ()
+                    {
+                        tasks.splice(index, 1);
+                        updatePlanner();
+                    });
+
+                    item.appendChild(checkbox);
+                    item.appendChild(text);
+                    item.appendChild(remove);
+                    list.appendChild(item);
+                });
+
+                const total = tasks.length;
+                const done = tasks.filter(function (task)
+                {
+                    return task.done;
+                }).length;
+
+                const pct = total === 0 ? 0 : Math.round((done / total) * 100);
+                fill.style.width = pct + "%";
+                percent.textContent = pct + "%";
+                countBadge.textContent = total + (total === 1 ? " task" : " tasks");
+                doneBadge.textContent = done + " completed";
+            }
+
+            function addTask()
+            {
+                const value = input.value.trim();
+                if (!value)
+                {
+                    input.focus();
+                    return;
+                }
+
+                tasks.push({
+                    text: value,
+                    done: false
+                });
+
+                input.value = "";
+                updatePlanner();
+                input.focus();
+            }
+
+            addBtn.addEventListener("click", addTask);
+            input.addEventListener("keydown", function (event)
+            {
+                if (event.key === "Enter")
+                {
+                    addTask();
+                }
+            });
+
+            updatePlanner();
+
+            return function ()
+            {
+                addBtn.replaceWith(addBtn.cloneNode(true));
+            };
+        }
+
+        function renderMiniCricketDemo(container)
+        {
+            container.innerHTML = `
+                <div class="demo-app-shell game-shell">
+                    <div class="demo-note">Press Hit at the right time or use the space bar while the ball enters the yellow zone.</div>
+
+                    <div class="game-scorebar">
+                        <div class="score-chip">Score: <strong id="gameScore">0</strong></div>
+                        <div class="score-chip">Wickets: <strong id="gameOuts">0</strong> / 3</div>
+                        <div class="score-chip">Best Hit Zone: center</div>
+                    </div>
+
+                    <div class="game-lane" id="gameLane">
+                        <div class="game-hit-zone"></div>
+                        <div class="game-ball" id="gameBall"></div>
+                        <div class="game-bat" id="gameBat"></div>
+                    </div>
+
+                    <div class="game-message" id="gameMessage">Time your shot when the ball reaches the center zone.</div>
+
+                    <div class="game-controls">
+                        <button class="btn btn-primary ripple-btn" id="hitButton">Hit</button>
+                        <button class="btn btn-secondary ripple-btn" id="resetGameButton">Reset</button>
+                    </div>
+                </div>
+            `;
+
+            const lane = container.querySelector("#gameLane");
+            const ball = container.querySelector("#gameBall");
+            const bat = container.querySelector("#gameBat");
+            const hitButton = container.querySelector("#hitButton");
+            const resetButton = container.querySelector("#resetGameButton");
+            const scoreNode = container.querySelector("#gameScore");
+            const outsNode = container.querySelector("#gameOuts");
+            const messageNode = container.querySelector("#gameMessage");
+
+            let score = 0;
+            let outs = 0;
+            let animationId = null;
+            let lastTime = 0;
+            let position = 0;
+            let speed = 0.35;
+            let roundActive = true;
+
+            function setMessage(text)
+            {
+                messageNode.textContent = text;
+            }
+
+            function updateBoard()
+            {
+                scoreNode.textContent = String(score);
+                outsNode.textContent = String(outs);
+            }
+
+            function resetBall()
+            {
+                position = 0;
+            }
+
+            function gameLoop(timestamp)
+            {
+                if (!lastTime)
+                {
+                    lastTime = timestamp;
+                }
+
+                const delta = timestamp - lastTime;
+                lastTime = timestamp;
+
+                if (roundActive)
+                {
+                    position += delta * speed;
+                }
+
+                if (position > lane.clientWidth + 40)
+                {
+                    outs += 1;
+                    updateBoard();
+                    lane.classList.remove("flash-hit");
+                    lane.classList.add("flash-miss");
+                    setTimeout(function ()
+                    {
+                        lane.classList.remove("flash-miss");
+                    }, 420);
+                    setMessage(outs >= 3 ? "Game over. Press Reset to play again." : "Missed. Try again.");
+                    resetBall();
+
+                    if (outs >= 3)
+                    {
+                        roundActive = false;
+                    }
+                }
+
+                ball.style.left = position + "px";
+                animationId = requestAnimationFrame(gameLoop);
+            }
+
+            function hitBall()
+            {
+                if (!roundActive)
+                {
+                    return;
+                }
+
+                bat.classList.remove("swing");
+                void bat.offsetWidth;
+                bat.classList.add("swing");
+
+                const laneWidth = lane.clientWidth;
+                const zoneStart = laneWidth * 0.45;
+                const zoneEnd = laneWidth * 0.55;
+
+                if (position >= zoneStart && position <= zoneEnd)
+                {
+                    score += 6;
+                    speed += 0.04;
+                    lane.classList.remove("flash-miss");
+                    lane.classList.add("flash-hit");
+                    setTimeout(function ()
+                    {
+                        lane.classList.remove("flash-hit");
+                    }, 300);
+                    setMessage("Great shot! +6 runs");
+                }
+                else
+                {
+                    outs += 1;
+                    lane.classList.remove("flash-hit");
+                    lane.classList.add("flash-miss");
+                    setTimeout(function ()
+                    {
+                        lane.classList.remove("flash-miss");
+                    }, 420);
+                    setMessage(outs >= 3 ? "Game over. Press Reset to play again." : "Too early or too late. Wicket!");
+                }
+
+                updateBoard();
+                resetBall();
+
+                if (outs >= 3)
+                {
+                    roundActive = false;
+                }
+            }
+
+            function resetGame()
+            {
+                score = 0;
+                outs = 0;
+                position = 0;
+                speed = 0.35;
+                roundActive = true;
+                lastTime = 0;
+                updateBoard();
+                setMessage("Time your shot when the ball reaches the center zone.");
+            }
+
+            function handleKeydown(event)
+            {
+                if (!modal.classList.contains("open"))
+                {
+                    return;
+                }
+
+                if (event.code === "Space")
+                {
+                    event.preventDefault();
+                    hitBall();
+                }
+            }
+
+            hitButton.addEventListener("click", hitBall);
+            resetButton.addEventListener("click", resetGame);
+            document.addEventListener("keydown", handleKeydown);
+
+            updateBoard();
+            animationId = requestAnimationFrame(gameLoop);
+
+            return function ()
+            {
+                cancelAnimationFrame(animationId);
+                document.removeEventListener("keydown", handleKeydown);
+            };
+        }
+
+        function renderHabitTrackerDemo(container)
+        {
+            container.innerHTML = `
+                <div class="demo-app-shell habit-shell">
+                    <div class="demo-note">Click days to mark your completed habit and build a better streak.</div>
+
+                    <div class="habit-top">
+                        <div class="habit-stat">Completed: <strong id="habitDone">0</strong> / 7</div>
+                        <div class="habit-stat">Streak: <strong id="habitStreak">0</strong></div>
+                        <div class="habit-stat">Goal: <strong>Daily Consistency</strong></div>
+                    </div>
+
+                    <div class="habit-days" id="habitDays"></div>
+
+                    <div>
+                        <div class="planner-progress-header">
+                            <span>Weekly Progress</span>
+                            <strong id="habitPercent">0%</strong>
+                        </div>
+                        <div class="habit-line">
+                            <div class="habit-line-fill" id="habitFill"></div>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            const habitDays = container.querySelector("#habitDays");
+            const doneNode = container.querySelector("#habitDone");
+            const streakNode = container.querySelector("#habitStreak");
+            const percentNode = container.querySelector("#habitPercent");
+            const fillNode = container.querySelector("#habitFill");
+
+            const days = [
+                { label: "Mon", active: true },
+                { label: "Tue", active: true },
+                { label: "Wed", active: false },
+                { label: "Thu", active: false },
+                { label: "Fri", active: true },
+                { label: "Sat", active: false },
+                { label: "Sun", active: false }
+            ];
+
+            function calculateCurrentStreak(items)
+            {
+                let streak = 0;
+                for (let i = 0; i < items.length; i += 1)
+                {
+                    if (items[i].active)
+                    {
+                        streak += 1;
+                    }
+                    else
+                    {
+                        streak = 0;
+                    }
+                }
+
+                return streak;
+            }
+
+            function render()
+            {
+                habitDays.innerHTML = "";
+
+                days.forEach(function (day, index)
+                {
+                    const button = document.createElement("button");
+                    button.className = "habit-day-btn" + (day.active ? " active" : "");
+                    button.innerHTML = `
+                        <div class="habit-day-inner">
+                            <span class="habit-day-name">${day.label}</span>
+                            <span class="habit-day-mark">${day.active ? "Completed" : "Tap to mark"}</span>
+                        </div>
+                    `;
+
+                    button.addEventListener("click", function ()
+                    {
+                        days[index].active = !days[index].active;
+                        render();
+                    });
+
+                    habitDays.appendChild(button);
+                });
+
+                const completed = days.filter(function (day)
+                {
+                    return day.active;
+                }).length;
+
+                const streak = calculateCurrentStreak(days);
+                const pct = Math.round((completed / days.length) * 100);
+
+                doneNode.textContent = String(completed);
+                streakNode.textContent = String(streak);
+                percentNode.textContent = pct + "%";
+                fillNode.style.width = pct + "%";
+            }
+
+            render();
+
+            return function ()
+            {
+                habitDays.innerHTML = "";
+            };
+        }
+
+        function renderCaptionGeneratorDemo(container)
+        {
+            container.innerHTML = `
+                <div class="demo-app-shell caption-shell">
+                    <div class="demo-note">Choose a vibe, generate a caption and copy it instantly.</div>
+
+                    <div class="caption-controls">
+                        <select class="caption-select" id="captionMood">
+                            <option value="study">Study</option>
+                            <option value="creator">Creator</option>
+                            <option value="motivation">Motivation</option>
+                            <option value="minimal">Minimal</option>
+                        </select>
+                        <button class="btn btn-primary ripple-btn" id="generateCaptionButton">Generate</button>
+                        <button class="btn btn-secondary ripple-btn" id="copyCaptionButton">Copy</button>
+                    </div>
+
+                    <textarea class="caption-output" id="captionOutput" placeholder="Your caption will appear here..."></textarea>
+
+                    <div class="copy-state" id="copyState">Pick a mood and generate a fresh caption.</div>
+
+                    <div class="caption-chip-row">
+                        <div class="caption-chip">#studygram</div>
+                        <div class="caption-chip">#focus</div>
+                        <div class="caption-chip">#creatorlife</div>
+                        <div class="caption-chip">#growth</div>
+                    </div>
+                </div>
+            `;
+
+            const moodSelect = container.querySelector("#captionMood");
+            const output = container.querySelector("#captionOutput");
+            const generateBtn = container.querySelector("#generateCaptionButton");
+            const copyBtn = container.querySelector("#copyCaptionButton");
+            const copyState = container.querySelector("#copyState");
+            let typingInterval = null;
+
+            const captions = {
+                study: [
+                    "Study mode on. Small progress still counts.",
+                    "Quiet desk, clear goals, stronger future.",
+                    "One chapter at a time. One win at a time.",
+                    "Focused today for a better tomorrow."
+                ],
+                creator: [
+                    "Creating, learning and growing one idea at a time.",
+                    "Turning simple code into useful things.",
+                    "Built with patience, shared with purpose.",
+                    "Good design meets useful ideas."
+                ],
+                motivation: [
+                    "Be consistent even when progress feels slow.",
+                    "Discipline turns goals into results.",
+                    "Start small. Stay steady. Keep moving.",
+                    "Your next version is built by today's effort."
+                ],
+                minimal: [
+                    "Less noise. More focus.",
+                    "Simple steps. Strong results.",
+                    "Clean work. Clear mind.",
+                    "Make it simple. Make it useful."
+                ]
+            };
+
+            function typeText(text)
+            {
+                clearInterval(typingInterval);
+                output.value = "";
+                let index = 0;
+
+                typingInterval = setInterval(function ()
+                {
+                    output.value += text.charAt(index);
+                    index += 1;
+
+                    if (index >= text.length)
+                    {
+                        clearInterval(typingInterval);
+                    }
+                }, 18);
+            }
+
+            function generateCaption()
+            {
+                const mood = moodSelect.value;
+                const list = captions[mood];
+                const text = list[Math.floor(Math.random() * list.length)];
+                typeText(text);
+                copyState.textContent = "Fresh caption generated.";
+            }
+
+            function copyCaption()
+            {
+                const text = output.value.trim();
+                if (!text)
+                {
+                    copyState.textContent = "Generate a caption first.";
+                    return;
+                }
+
+                if (navigator.clipboard && window.isSecureContext)
+                {
+                    navigator.clipboard.writeText(text).then(function ()
+                    {
+                        copyState.textContent = "Caption copied.";
+                    }).catch(function ()
+                    {
+                        output.select();
+                        document.execCommand("copy");
+                        copyState.textContent = "Caption copied.";
+                    });
+                }
+                else
+                {
+                    output.focus();
+                    output.select();
+                    document.execCommand("copy");
+                    copyState.textContent = "Caption copied.";
+                }
+            }
+
+            generateBtn.addEventListener("click", generateCaption);
+            copyBtn.addEventListener("click", copyCaption);
+            generateCaption();
+
+            return function ()
+            {
+                clearInterval(typingInterval);
+            };
+        }
+
+        function downloadProduct(key)
+        {
+            const downloads = {
+                "study-planner": {
+                    name: "study_planner.html",
+                    html: getStudyPlannerHTML()
+                },
+                "mini-cricket-game": {
+                    name: "mini_cricket_game.html",
+                    html: getMiniCricketGameHTML()
+                },
+                "habit-tracker": {
+                    name: "habit_tracker.html",
+                    html: getHabitTrackerHTML()
+                },
+                "caption-generator": {
+                    name: "instagram_caption_generator.html",
+                    html: getCaptionGeneratorHTML()
+                }
+            };
+
+            const item = downloads[key];
+
+            if (!item)
+            {
+                return;
+            }
+
+            downloadFile(item.name, item.html);
+        }
+
+        function downloadFile(filename, content)
+        {
+            const blob = new Blob([content], { type: "text/html" });
+            const url = URL.createObjectURL(blob);
+            const anchor = document.createElement("a");
+            anchor.href = url;
+            anchor.download = filename;
+            document.body.appendChild(anchor);
+            anchor.click();
+            anchor.remove();
+
+            setTimeout(function ()
+            {
+                URL.revokeObjectURL(url);
+            }, 1200);
+        }
+
+        function getStudyPlannerHTML()
+        {
+            return `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Study Planner</title>
+<style>
+:root{--bg:#0b1020;--card:#141c33;--text:#eef4ff;--muted:#9dafd6;--line:rgba(255,255,255,.1);--blue:#3cc9ff;--green:#58ffb5;}
+*{box-sizing:border-box}body{margin:0;font-family:Arial,Helvetica,sans-serif;background:linear-gradient(180deg,#070b16,#0e1630);color:var(--text);min-height:100vh;padding:24px}
+.app{max-width:780px;margin:0 auto;background:rgba(255,255,255,.06);border:1px solid var(--line);backdrop-filter:blur(12px);border-radius:26px;padding:24px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+h1{margin:0 0 8px;font-size:clamp(2rem,5vw,3rem)}p{margin:0 0 18px;color:var(--muted)}
+.row{display:grid;grid-template-columns:1fr auto;gap:12px;margin-bottom:16px}
+input{min-height:50px;border-radius:16px;border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--text);padding:0 14px;outline:none}
+button{border:none;border-radius:999px;padding:0 20px;min-height:50px;font:inherit;font-weight:700;cursor:pointer;color:white;background:linear-gradient(135deg,rgba(60,201,255,.28),rgba(88,255,181,.22));border:1px solid rgba(255,255,255,.12)}
+.meta{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.badge{padding:10px 14px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid var(--line)}
+.track{height:12px;border-radius:999px;background:rgba(255,255,255,.08);overflow:hidden;margin-bottom:18px}
+.fill{height:100%;width:0;background:linear-gradient(90deg,var(--green),var(--blue));transition:width .3s ease}
+ul{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+li{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;padding:14px 16px;border-radius:18px;background:rgba(255,255,255,.05);border:1px solid var(--line)}
+li.done{background:rgba(88,255,181,.08)}
+input[type=checkbox]{width:22px;height:22px;accent-color:var(--green)}
+small{color:var(--muted)}
+.del{width:38px;height:38px;border-radius:12px;background:rgba(255,255,255,.05);padding:0}
+@media(max-width:560px){.row{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="app">
+<h1>Study Planner</h1>
+<p>Organize subjects, check off tasks and track your progress.</p>
+<div class="meta">
+<div class="badge" id="countBadge">0 tasks</div>
+<div class="badge" id="doneBadge">0 completed</div>
+<div class="badge" id="percentBadge">0%</div>
+</div>
+<div class="row">
+<input id="taskInput" placeholder="Add a study task">
+<button id="addBtn">Add Task</button>
+</div>
+<div class="track"><div class="fill" id="fill"></div></div>
+<ul id="list"></ul>
+<small>Saved only in this page session.</small>
+</div>
+<script>
+const list=document.getElementById('list');
+const input=document.getElementById('taskInput');
+const addBtn=document.getElementById('addBtn');
+const fill=document.getElementById('fill');
+const countBadge=document.getElementById('countBadge');
+const doneBadge=document.getElementById('doneBadge');
+const percentBadge=document.getElementById('percentBadge');
+let tasks=[
+{text:'Math revision chapter 5',done:true},
+{text:'Science notes summary',done:false},
+{text:'English essay outline',done:false}
+];
+function render(){
+list.innerHTML='';
+tasks.forEach((task,index)=>{
+const li=document.createElement('li');
+li.className=task.done?'done':'';
+const check=document.createElement('input');
+check.type='checkbox';
+check.checked=task.done;
+const text=document.createElement('div');
+text.textContent=task.text;
+if(task.done){text.style.textDecoration='line-through';text.style.color='#bfe1d6';}
+const del=document.createElement('button');
+del.textContent='✕';
+del.className='del';
+check.addEventListener('change',()=>{tasks[index].done=check.checked;render();});
+del.addEventListener('click',()=>{tasks.splice(index,1);render();});
+li.appendChild(check);
+li.appendChild(text);
+li.appendChild(del);
+list.appendChild(li);
+});
+const total=tasks.length;
+const done=tasks.filter(t=>t.done).length;
+const pct=total?Math.round(done/total*100):0;
+fill.style.width=pct+'%';
+countBadge.textContent=total+(total===1?' task':' tasks');
+doneBadge.textContent=done+' completed';
+percentBadge.textContent=pct+'%';
+}
+function addTask(){
+const value=input.value.trim();
+if(!value){input.focus();return;}
+tasks.push({text:value,done:false});
+input.value='';
+render();
+input.focus();
+}
+addBtn.addEventListener('click',addTask);
+input.addEventListener('keydown',e=>{if(e.key==='Enter'){addTask();}});
+render();
+<\/script>
+</body>
+</html>`;
+        }
+
+        function getMiniCricketGameHTML()
+        {
+            return `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Mini Cricket Game</title>
+<style>
+:root{--bg:#071014;--card:#0f1f1a;--text:#eefcf4;--muted:#a7c5b6;--line:rgba(255,255,255,.12);--green:#58ffb5;--yellow:#ffd86b;}
+*{box-sizing:border-box}body{margin:0;font-family:Arial,Helvetica,sans-serif;background:linear-gradient(180deg,#071014,#10241a);color:var(--text);min-height:100vh;padding:24px}
+.app{max-width:840px;margin:0 auto;background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:26px;padding:24px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+h1{margin:0 0 8px;font-size:clamp(2rem,5vw,3rem)}p{margin:0 0 18px;color:var(--muted)}
+.meta{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.badge{padding:10px 14px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid var(--line)}
+.lane{position:relative;height:230px;border-radius:24px;overflow:hidden;background:linear-gradient(180deg,rgba(10,34,20,.72),rgba(4,16,9,.92));border:1px solid rgba(88,255,181,.18);margin-bottom:16px}
+.lane::before{content:'';position:absolute;inset:14px;border:1px dashed rgba(255,255,255,.14);border-radius:18px}
+.zone{position:absolute;top:14px;bottom:14px;left:45%;width:10%;border-radius:16px;background:rgba(255,216,107,.14);border:1px solid rgba(255,216,107,.3)}
+.ball{position:absolute;width:28px;height:28px;border-radius:50%;background:radial-gradient(circle at 30% 30%,#fff,#ffadad 38%,#ff5353 72%);top:50%;left:0;transform:translate(-50%,-50%);box-shadow:0 0 18px rgba(255,83,83,.4)}
+.bat{position:absolute;width:18px;height:92px;right:18%;top:50%;transform:translateY(-50%) rotate(-20deg);transform-origin:bottom center;background:linear-gradient(180deg,#ffe287,#ffb84d);border-radius:999px}
+.bat.swing{animation:swing .28s ease}
+.controls{display:flex;gap:12px;flex-wrap:wrap}
+button{border:none;border-radius:999px;padding:0 20px;min-height:52px;font:inherit;font-weight:700;cursor:pointer;color:white;border:1px solid rgba(255,255,255,.12)}
+.primary{background:linear-gradient(135deg,rgba(88,255,181,.26),rgba(255,216,107,.18))}
+.secondary{background:rgba(255,255,255,.06)}
+.msg{min-height:24px;color:var(--muted);margin-bottom:14px}
+@keyframes swing{0%{transform:translateY(-50%) rotate(-20deg)}50%{transform:translateY(-50%) rotate(26deg)}100%{transform:translateY(-50%) rotate(-20deg)}}
+</style>
+</head>
+<body>
+<div class="app">
+<h1>Mini Cricket Game</h1>
+<p>Hit when the ball enters the yellow zone. Space bar also works.</p>
+<div class="meta">
+<div class="badge">Score: <strong id="score">0</strong></div>
+<div class="badge">Wickets: <strong id="outs">0</strong> / 3</div>
+</div>
+<div class="lane" id="lane">
+<div class="zone"></div>
+<div class="ball" id="ball"></div>
+<div class="bat" id="bat"></div>
+</div>
+<div class="msg" id="msg">Time the shot in the center zone.</div>
+<div class="controls">
+<button class="primary" id="hit">Hit</button>
+<button class="secondary" id="reset">Reset</button>
+</div>
+</div>
+<script>
+const lane=document.getElementById('lane');
+const ball=document.getElementById('ball');
+const bat=document.getElementById('bat');
+const scoreNode=document.getElementById('score');
+const outsNode=document.getElementById('outs');
+const msg=document.getElementById('msg');
+const hitBtn=document.getElementById('hit');
+const resetBtn=document.getElementById('reset');
+let score=0;
+let outs=0;
+let pos=0;
+let speed=.35;
+let live=true;
+let raf=0;
+let last=0;
+function draw(t){
+if(!last){last=t;}
+const d=t-last;
+last=t;
+if(live){pos+=d*speed;}
+if(pos>lane.clientWidth+40){
+outs++;
+update();
+msg.textContent=outs>=3?'Game over. Press Reset.':'Missed ball.';
+pos=0;
+if(outs>=3){live=false;}
+}
+ball.style.left=pos+'px';
+raf=requestAnimationFrame(draw);
+}
+function update(){
+scoreNode.textContent=score;
+outsNode.textContent=outs;
+}
+function hit(){
+if(!live){return;}
+bat.classList.remove('swing');
+void bat.offsetWidth;
+bat.classList.add('swing');
+const w=lane.clientWidth;
+const start=w*.45;
+const end=w*.55;
+if(pos>=start&&pos<=end){
+score+=6;
+speed+=.04;
+msg.textContent='Great shot! +6 runs';
+}else{
+outs++;
+msg.textContent=outs>=3?'Game over. Press Reset.':'Wicket!';
+if(outs>=3){live=false;}
+}
+update();
+pos=0;
+}
+function reset(){
+score=0;
+outs=0;
+pos=0;
+speed=.35;
+live=true;
+last=0;
+msg.textContent='Time the shot in the center zone.';
+update();
+}
+document.addEventListener('keydown',e=>{if(e.code==='Space'){e.preventDefault();hit();}});
+hitBtn.addEventListener('click',hit);
+resetBtn.addEventListener('click',reset);
+update();
+raf=requestAnimationFrame(draw);
+<\/script>
+</body>
+</html>`;
+        }
+
+        function getHabitTrackerHTML()
+        {
+            return `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Habit Tracker</title>
+<style>
+:root{--bg:#0b1020;--text:#eef4ff;--muted:#9dafd6;--line:rgba(255,255,255,.1);--green:#58ffb5;--blue:#3cc9ff;}
+*{box-sizing:border-box}body{margin:0;font-family:Arial,Helvetica,sans-serif;background:linear-gradient(180deg,#070b16,#0e1630);color:var(--text);min-height:100vh;padding:24px}
+.app{max-width:820px;margin:0 auto;background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:26px;padding:24px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+h1{margin:0 0 8px;font-size:clamp(2rem,5vw,3rem)}p{margin:0 0 18px;color:var(--muted)}
+.meta{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+.badge{padding:10px 14px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid var(--line)}
+.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:12px;margin-bottom:18px}
+.day{min-height:110px;border-radius:22px;background:rgba(255,255,255,.05);border:1px solid var(--line);display:grid;place-items:center;cursor:pointer;transition:.25s ease}
+.day.active{background:linear-gradient(135deg,rgba(88,255,181,.22),rgba(60,201,255,.18));border-color:rgba(88,255,181,.32)}
+.day strong{display:block;margin-bottom:6px}
+.day span{color:var(--muted);font-size:.92rem}
+.day.active span{color:white}
+.track{height:14px;border-radius:999px;background:rgba(255,255,255,.08);overflow:hidden}
+.fill{height:100%;width:0;background:linear-gradient(90deg,var(--green),var(--blue));transition:width .3s ease}
+@media(max-width:680px){.days{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<div class="app">
+<h1>Habit Tracker</h1>
+<p>Click days to mark completion and keep your weekly streak visible.</p>
+<div class="meta">
+<div class="badge">Completed: <strong id="done">0</strong> / 7</div>
+<div class="badge">Streak: <strong id="streak">0</strong></div>
+<div class="badge">Progress: <strong id="percent">0%</strong></div>
+</div>
+<div class="days" id="days"></div>
+<div class="track"><div class="fill" id="fill"></div></div>
+</div>
+<script>
+const daysNode=document.getElementById('days');
+const doneNode=document.getElementById('done');
+const streakNode=document.getElementById('streak');
+const percentNode=document.getElementById('percent');
+const fill=document.getElementById('fill');
+const days=[
+{label:'Mon',active:true},
+{label:'Tue',active:true},
+{label:'Wed',active:false},
+{label:'Thu',active:false},
+{label:'Fri',active:true},
+{label:'Sat',active:false},
+{label:'Sun',active:false}
+];
+function currentStreak(list){
+let streak=0;
+for(let i=0;i<list.length;i++){
+if(list[i].active){streak++;}else{streak=0;}
+}
+return streak;
+}
+function render(){
+daysNode.innerHTML='';
+days.forEach((day,index)=>{
+const btn=document.createElement('button');
+btn.className='day'+(day.active?' active':'');
+btn.innerHTML='<div><strong>'+day.label+'</strong><span>'+(day.active?'Completed':'Tap to mark')+'</span></div>';
+btn.addEventListener('click',()=>{days[index].active=!days[index].active;render();});
+daysNode.appendChild(btn);
+});
+const done=days.filter(d=>d.active).length;
+const streak=currentStreak(days);
+const pct=Math.round(done/days.length*100);
+doneNode.textContent=done;
+streakNode.textContent=streak;
+percentNode.textContent=pct+'%';
+fill.style.width=pct+'%';
+}
+render();
+<\/script>
+</body>
+</html>`;
+        }
+
+        function getCaptionGeneratorHTML()
+        {
+            return `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Instagram Caption Generator</title>
+<style>
+:root{--bg:#0c1024;--text:#eef4ff;--muted:#9dafd6;--line:rgba(255,255,255,.1);--blue:#3cc9ff;--purple:#8f5bff;--pink:#d46cff;}
+*{box-sizing:border-box}body{margin:0;font-family:Arial,Helvetica,sans-serif;background:linear-gradient(180deg,#070b16,#11183a);color:var(--text);min-height:100vh;padding:24px}
+.app{max-width:820px;margin:0 auto;background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:26px;padding:24px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+h1{margin:0 0 8px;font-size:clamp(2rem,5vw,3rem)}p{margin:0 0 18px;color:var(--muted)}
+.row{display:grid;grid-template-columns:1fr auto auto;gap:12px;margin-bottom:16px}
+select,textarea{width:100%;border-radius:16px;border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--text);outline:none}
+select{min-height:50px;padding:0 14px}
+textarea{min-height:180px;padding:16px;resize:vertical}
+button{border:none;border-radius:999px;padding:0 20px;min-height:50px;font:inherit;font-weight:700;cursor:pointer;color:white;border:1px solid rgba(255,255,255,.12)}
+.primary{background:linear-gradient(135deg,rgba(60,201,255,.26),rgba(143,91,255,.22))}
+.secondary{background:rgba(255,255,255,.06)}
+.note{min-height:24px;color:var(--muted);margin-bottom:14px}
+.tags{display:flex;gap:10px;flex-wrap:wrap}
+.tags span{padding:8px 12px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid var(--line)}
+@media(max-width:680px){.row{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="app">
+<h1>Instagram Caption Generator</h1>
+<p>Generate quick caption ideas for study, creator and motivation posts.</p>
+<div class="row">
+<select id="mood">
+<option value="study">Study</option>
+<option value="creator">Creator</option>
+<option value="motivation">Motivation</option>
+<option value="minimal">Minimal</option>
+</select>
+<button class="primary" id="generate">Generate</button>
+<button class="secondary" id="copy">Copy</button>
+</div>
+<textarea id="output" placeholder="Your caption will appear here..."></textarea>
+<div class="note" id="note">Pick a mood and generate a caption.</div>
+<div class="tags">
+<span>#studygram</span>
+<span>#focus</span>
+<span>#creatorlife</span>
+<span>#growth</span>
+</div>
+</div>
+<script>
+const mood=document.getElementById('mood');
+const output=document.getElementById('output');
+const note=document.getElementById('note');
+const captions={
+study:['Study mode on. Small progress still counts.','Quiet desk, clear goals, stronger future.','One chapter at a time. One win at a time.','Focused today for a better tomorrow.'],
+creator:['Creating, learning and growing one idea at a time.','Turning simple code into useful things.','Built with patience, shared with purpose.','Good design meets useful ideas.'],
+motivation:['Be consistent even when progress feels slow.','Discipline turns goals into results.','Start small. Stay steady. Keep moving.','Your next version is built by today\\'s effort.'],
+minimal:['Less noise. More focus.','Simple steps. Strong results.','Clean work. Clear mind.','Make it simple. Make it useful.']
+};
+document.getElementById('generate').addEventListener('click',()=>{
+const list=captions[mood.value];
+output.value=list[Math.floor(Math.random()*list.length)];
+note.textContent='Fresh caption generated.';
+});
+document.getElementById('copy').addEventListener('click',()=>{
+const text=output.value.trim();
+if(!text){note.textContent='Generate a caption first.';return;}
+output.select();
+document.execCommand('copy');
+note.textContent='Caption copied.';
+});
+<\/script>
+</body>
+</html>`;
+        }
+
+        function getBundleHTML()
+        {
+            return `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>SB Code Store Collection</title>
+<style>
+:root{--bg:#07101f;--text:#eef4ff;--muted:#9dafd6;--line:rgba(255,255,255,.1);--blue:#3cc9ff;--purple:#8f5bff;--pink:#d46cff}
+*{box-sizing:border-box}body{margin:0;font-family:Arial,Helvetica,sans-serif;color:var(--text);background:linear-gradient(180deg,#050915,#0c1430 45%,#11183b);padding:24px}
+.wrap{max-width:1000px;margin:0 auto}
+.hero{padding:24px;border-radius:28px;background:rgba(255,255,255,.06);border:1px solid var(--line);margin-bottom:20px}
+.hero h1{margin:0 0 8px;font-size:clamp(2rem,5vw,3.4rem)}
+.hero p{margin:0;color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.card{padding:20px;border-radius:24px;background:rgba(255,255,255,.06);border:1px solid var(--line)}
+.card h2{margin:0 0 10px;font-size:1.3rem}
+.card p{margin:0 0 14px;color:var(--muted)}
+.tag{display:inline-block;padding:8px 10px;border-radius:999px;background:linear-gradient(135deg,rgba(60,201,255,.18),rgba(143,91,255,.18));border:1px solid rgba(255,255,255,.08);font-size:.88rem}
+.footer{margin-top:20px;color:var(--muted);text-align:center}
+@media(max-width:760px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="hero">
+<h1>SB Code Store Collection</h1>
+<p>Starter pack overview for student tools, mini games and creator-friendly HTML apps.</p>
+</div>
+<div class="grid">
+<div class="card">
+<h2>Study Planner</h2>
+<p>Task planning, progress tracking and a clean student-focused layout.</p>
+<span class="tag">Productivity Tool</span>
+</div>
+<div class="card">
+<h2>Mini Cricket Game</h2>
+<p>A one-button timing game that runs instantly in the browser.</p>
+<span class="tag">Mini Game</span>
+</div>
+<div class="card">
+<h2>Habit Tracker</h2>
+<p>Track weekly consistency and monitor your current streak.</p>
+<span class="tag">Daily Routine</span>
+</div>
+<div class="card">
+<h2>Instagram Caption Generator</h2>
+<p>Generate simple social captions for study and creator posts.</p>
+<span class="tag">Creator Tool</span>
+</div>
+</div>
+<div class="footer">SB Code Store</div>
+</div>
+</body>
+</html>`;
+        }
+    </script>
+</body>
+</html>
